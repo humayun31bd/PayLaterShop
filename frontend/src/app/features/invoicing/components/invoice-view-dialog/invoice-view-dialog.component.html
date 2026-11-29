@@ -54,7 +54,7 @@
           <span class="party-label">CLEARANCE & STATUS</span>
           <div class="status-stack">
             <div class="status-row">
-              <span>ZATCA Clearance:</span>
+              <span>Status:</span>
               <p-tag [value]="inv.zatcaStatus" severity="success"></p-tag>
             </div>
             <div class="status-row">
@@ -107,12 +107,12 @@
         <!-- ZATCA Phase 2 QR Code -->
         <div class="qr-col">
           @if (qrCodeUrl()) {
-            <img [src]="qrCodeUrl()" alt="ZATCA Phase 2 QR" class="qr-img" />
-            <span class="qr-sub">Scan via ZATCA App (Phase 2 Verified)</span>
+            <img [src]="qrCodeUrl()" alt="Invoice QR" class="qr-img" />
+            <span class="qr-sub">Scan to verify invoice</span>
           } @else {
             <div class="qr-placeholder">
               <i class="pi pi-qrcode text-3xl text-slate-400"></i>
-              <span class="text-xs text-slate-500">ZATCA Cryptographic Stamped</span>
+              <span class="text-xs text-slate-500">Digitally Stamped</span>
             </div>
           }
         </div>

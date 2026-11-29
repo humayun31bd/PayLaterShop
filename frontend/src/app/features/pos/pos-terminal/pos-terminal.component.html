@@ -5,7 +5,7 @@
       <i class="pi pi-desktop brand-icon"></i>
       <div class="brand-text">
         <span class="brand-title">{{ currentLang() === 'ar' ? 'نقطة البيع الكاشير' : 'POS Cashier Terminal' }}</span>
-        <span class="brand-sub">{{ sessionData().counterName }} • ZATCA Phase-2</span>
+        <span class="brand-sub">{{ sessionData().counterName }} • Pay Later Shop</span>
       </div>
     </div>
 
@@ -68,7 +68,7 @@
     </div>
 
     <!-- Right Side: Offline / Online Live Sync Indicator -->
-    <div class="sync-status-box" (click)="syncOfflineTransactions()" title="Click to sync with ZATCA Cloud">
+    <div class="sync-status-box" (click)="syncOfflineTransactions()" title="Click to sync">
       <span class="status-pulse" [class.online]="isOnline()"></span>
       <span class="status-text">{{ isOnline() ? 'Cloud Synced' : 'Offline (' + pendingOfflineCount() + ')' }}</span>
       <i class="pi pi-sync sync-icon" [class.spinning]="pendingOfflineCount() > 0"></i>
@@ -696,8 +696,8 @@
     <div class="modal-card receipt-modal-box" (click)="$event.stopPropagation()">
       <div class="modal-header no-print">
         <div class="modal-titles">
-          <h3>ZATCA Tax Invoice Receipt</h3>
-          <p>Phase-2 compliant simplified electronic tax invoice</p>
+          <h3>VAT Receipt</h3>
+          <p>Simplified VAT receipt</p>
         </div>
         <button class="close-btn" (click)="closeReceiptModal()">
           <i class="pi pi-times"></i>
@@ -806,14 +806,14 @@
         <!-- ZATCA Phase-2 QR Code -->
         <div class="slip-qr-box">
           @if (receiptQrUrl()) {
-            <img [src]="receiptQrUrl()" alt="ZATCA Phase 2 QR Code" class="qr-img" />
+            <img [src]="receiptQrUrl()" alt="Receipt QR Code" class="qr-img" />
           } @else {
             <div class="qr-placeholder">
               <i class="pi pi-qrcode"></i>
-              <span>ZATCA Phase 2 Verified</span>
+              <span>Scan to verify</span>
             </div>
           }
-          <p class="qr-sub">Scan via ZATCA E-Invoicing App</p>
+          <p class="qr-sub">Scan to verify receipt</p>
         </div>
 
         <div class="slip-footer">
@@ -1366,7 +1366,7 @@
           </div>
           <div>
             <h3 class="header-title">Receipt & Printer Customization (إعدادات الفاتورة)</h3>
-            <p class="header-sub">Configure thermal slip format, ZATCA QR rules & printer outputs</p>
+            <p class="header-sub">Configure thermal slip format, QR rules & printer outputs</p>
           </div>
         </div>
         <button class="modal-close-icon" (click)="showReceiptSettingsModal.set(false)"><i class="pi pi-times"></i></button>
@@ -1396,7 +1396,7 @@
           <div class="form-group">
             <label>Invoice Language</label>
             <select [(ngModel)]="receiptSettings.language" class="pos-form-input">
-              <option value="Dual (Arabic & English)">Dual Bilingual (Arabic & English - ZATCA Mandated)</option>
+              <option value="Dual (Arabic & English)">Dual Bilingual</option>
               <option value="Arabic">Arabic Only (عربي فقط)</option>
               <option value="English">English Only</option>
             </select>
@@ -1409,11 +1409,11 @@
             </label>
             <label class="toggle-item">
               <input type="checkbox" [(ngModel)]="receiptSettings.showVatNumber" />
-              <span>Print 15-Digit ZATCA Tax ID</span>
+              <span>Print VAT/BIN Number</span>
             </label>
             <label class="toggle-item">
               <input type="checkbox" [(ngModel)]="receiptSettings.showQrCode" />
-              <span>Print Phase-2 TLV Electronic QR Code</span>
+              <span>Print receipt QR code</span>
             </label>
             <label class="toggle-item">
               <input type="checkbox" [(ngModel)]="receiptSettings.autoPrintOnSale" />
@@ -1488,7 +1488,7 @@
             <div class="shortcut-card"><span class="key-badge">F9</span><div><strong>Exact Tender</strong><p>Sets cash tender to exact invoice total</p></div></div>
             <div class="shortcut-card"><span class="key-badge">F10</span><div><strong>Session / Z-Report</strong><p>View current shift summary and print Z-Report</p></div></div>
             <div class="shortcut-card"><span class="key-badge">F11</span><div><strong>Help Manual</strong><p>Opens this operating manual</p></div></div>
-            <div class="shortcut-card"><span class="key-badge">F12</span><div><strong>Complete / Charge</strong><p>Completes checkout and prints 80mm ZATCA slip</p></div></div>
+            <div class="shortcut-card"><span class="key-badge">F12</span><div><strong>Complete / Charge</strong><p>Completes checkout and prints 80mm receipt</p></div></div>
             <div class="shortcut-card"><span class="key-badge">Esc</span><div><strong>Close Dialogs</strong><p>Closes active modal popups without losing data</p></div></div>
           </div>
         } @else if (activeHelpTab() === 'buttons') {
@@ -1505,7 +1505,7 @@
             <p>2. (Optional) Press [F3] to link a customer with VAT ID for B2B tax compliance.</p>
             <p>3. Select Order Type (Take Away, Dine In, or Delivery).</p>
             <p>4. Choose payment method (Cash, Mada Card, or Transfer).</p>
-            <p>5. Press [F12] to charge. A compliant Phase-2 ZATCA thermal slip is generated immediately.</p>
+            <p>5. Press [F12] to charge. A thermal receipt is generated immediately.</p>
           </div>
         } @else {
           <div class="help-info-block">
@@ -1788,7 +1788,7 @@
           </div>
           <div>
             <h3 class="session-header-title">Terminal Session Management</h3>
-            <span class="session-header-subtitle">ZATCA Phase-2 Registered Shift & Cash Drawer Control</span>
+            <span class="session-header-subtitle">Shift & Cash Drawer Control</span>
           </div>
         </div>
         <div class="header-right-actions">
@@ -2020,7 +2020,7 @@
           <div class="sheet-tenant-header">
             <h2 class="org-name">{{ tenantSettings.tenantName() }}</h2>
             <p class="org-tax">VAT / Tax ID: {{ tenantSettings.vatNumber() }}</p>
-            <p class="org-terminal">ZATCA Phase-2 Terminal Audit Record</p>
+            <p class="org-terminal">Terminal Audit Record</p>
           </div>
 
           <!-- Metadata Grid -->

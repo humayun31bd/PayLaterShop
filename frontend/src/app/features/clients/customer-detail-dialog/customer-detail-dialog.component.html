@@ -142,7 +142,7 @@
               <span class="metric-amount font-mono">
                 {{ tenantSettings.currencySymbol() }} {{ totalVatPaid() | number:'1.2-2' }}
               </span>
-              <span class="metric-sub">15% ZATCA tax component</span>
+              <span class="metric-sub">VAT component</span>
             </div>
           </div>
 
@@ -261,7 +261,7 @@
                 <th>Invoice #</th>
                 <th>Issue Date</th>
                 <th>Type</th>
-                <th>ZATCA Status</th>
+                <th>Status</th>
                 <th class="text-right">Tax ({{ tenantSettings.currencySymbol() }})</th>
                 <th class="text-right">Total ({{ tenantSettings.currencySymbol() }})</th>
                 <th style="width: 5rem" class="text-center">Action</th>
@@ -385,7 +385,7 @@
 
           <div class="soa-footer">
             <p>This is a computer-generated statement of account. For inquiries, please contact our accounts department.</p>
-            <p class="font-arabic">هذا كشف حساب صادر آلياً من النظام المحاسبي المتوافق مع هيئة الزكاة والضريبة والجمارك (ZATCA).</p>
+            <p class="font-arabic">هذا كشف حساب صادر آلياً من النظام المحاسبي المتوافق مع هيئة الزكاة والضريبة والجمارك </p>
           </div>
         </div>
       }

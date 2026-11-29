@@ -3,7 +3,7 @@
   <div class="page-title-row no-print">
     <div>
       <h1 class="page-title">Sales & Tax Invoices</h1>
-      <p class="page-subtitle">ZATCA Phase 2 clearance, Mushak compliance, simplified B2C, and corporate B2B tax billing</p>
+      <p class="page-subtitle">VAT (Mushak) invoices for retail and business customers</p>
     </div>
     <div class="action-buttons">
       <p-button icon="pi pi-refresh" label="Refresh" [outlined]="true" size="small" (click)="loadInvoices()" [loading]="isLoading()"></p-button>
@@ -26,13 +26,13 @@
 
     <div class="kpi-card" (click)="activeQuickFilter.set('CLEARED')" [class.active-card]="activeQuickFilter() === 'CLEARED'">
       <div class="kpi-top">
-        <span class="kpi-title">ZATCA Verified</span>
+        <span class="kpi-title">Completed</span>
         <div class="kpi-icon-box" style="background-color: #3b82f615; color: #3b82f6;">
           <i class="pi pi-verified"></i>
         </div>
       </div>
       <div class="kpi-value font-mono">{{ zatcaClearedCount() }}</div>
-      <span class="kpi-sub">Cleared & reported to FATOORA</span>
+      <span class="kpi-sub">Issued & finalized</span>
     </div>
 
     <div class="kpi-card" (click)="activeQuickFilter.set('UNPAID')" [class.active-card]="activeQuickFilter() === 'UNPAID'">
@@ -135,7 +135,7 @@
           optionValue="value" 
           [ngModel]="selectedZatcaStatus()"
           (ngModelChange)="selectedZatcaStatus.set($event)"
-          placeholder="ZATCA Status"
+          placeholder="Status"
           styleClass="status-dropdown"
         ></p-select>
       </div>
@@ -191,7 +191,7 @@
             <th pSortableColumn="subtotalAmount" class="text-right">Subtotal</th>
             <th pSortableColumn="totalVatAmount" class="text-right">VAT ({{ tenantSettings.taxRate() }}%)</th>
             <th pSortableColumn="totalAmount" class="text-right">Total ({{ tenantSettings.currencySymbol() }})</th>
-            <th>ZATCA Status</th>
+            <th>Status</th>
             <th>Payment</th>
             <th style="width: 7rem" class="text-center no-print">Action</th>
           </tr>

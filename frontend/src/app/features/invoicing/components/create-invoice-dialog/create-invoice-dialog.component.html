@@ -3,7 +3,7 @@
   (onHide)="close()" 
   [modal]="true" 
   [style]="{ width: '75vw', maxWidth: '1050px' }" 
-  header="Generate Tax Invoice (ZATCA Phase 2)"
+  header="Generate VAT Invoice"
   [draggable]="false"
   [resizable]="false"
 >
@@ -53,7 +53,7 @@
       </div>
 
       <div class="field-col">
-        <label class="field-label">Buyer ZATCA VAT Number</label>
+        <label class="field-label">Buyer VAT/BIN Number</label>
         <input pInputText formControlName="buyerVat" placeholder="15-digit VAT Number" class="w-full" />
       </div>
 
@@ -148,7 +148,7 @@
     <!-- Dialog Actions -->
     <div class="dialog-actions">
       <p-button type="button" label="Cancel" styleClass="p-button-outlined" (onClick)="close()"></p-button>
-      <p-button type="submit" icon="pi pi-check" label="Clear & Issue ZATCA Invoice" [loading]="isSubmitting()"></p-button>
+      <p-button type="submit" icon="pi pi-check" label="Issue Invoice" [loading]="isSubmitting()"></p-button>
     </div>
   </form>
 </p-dialog>

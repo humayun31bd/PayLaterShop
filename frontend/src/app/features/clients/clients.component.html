@@ -3,7 +3,7 @@
   <div class="page-title-row no-print">
     <div>
       <h1 class="page-title">Customers & Clients Directory</h1>
-      <p class="page-subtitle">Manage customer profiles, ZATCA VAT identities, credit limits, and accounts receivable ledgers</p>
+      <p class="page-subtitle">Manage customer profiles, VAT/BIN numbers, credit limits, and receivable ledgers</p>
     </div>
     <div class="action-buttons">
       <p-button icon="pi pi-download" label="Export CSV" [outlined]="true" size="small" (click)="exportCsv()" [disabled]="!filteredClients().length"></p-button>
@@ -444,7 +444,7 @@
 
         <div class="field-half">
           <label class="field-label">
-            ZATCA VAT Registration Number (TIN)
+            VAT Registration Number (BIN)
             <i class="pi pi-info-circle text-xs text-secondary" pTooltip="15-digit number for Tax Invoices"></i>
           </label>
           <input 

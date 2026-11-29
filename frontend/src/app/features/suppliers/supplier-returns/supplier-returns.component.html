@@ -2,7 +2,7 @@
   <div class="sr-header">
     <div>
       <h1 class="sr-title">Manage Purchase Returns &amp; Tax Debit Notes</h1>
-      <p class="sr-subtitle">Issue ZATCA-compliant Debit Notes with 15% VAT adjustment</p>
+      <p class="sr-subtitle">Issue Debit Notes with VAT adjustment</p>
     </div>
     <div class="sr-actions">
       <p-button [icon]="cardView() ? 'pi pi-table' : 'pi pi-th-large'" [text]="true" [rounded]="true"
@@ -115,7 +115,7 @@
               <td style="font-weight: 700;">{{ r.totalAmount | number: '1.2-2' }} {{ tenantSettings.currencySymbol() }}</td>
               <td><span class="status-pill" [class]="statusClass(r.status)">{{ r.status }}</span></td>
               <td>
-                <p-button icon="pi pi-file" [text]="true" [rounded]="true" ariaLabel="View ZATCA Debit Note" pTooltip="View ZATCA Debit Note"
+                <p-button icon="pi pi-file" [text]="true" [rounded]="true" ariaLabel="View Debit Note" pTooltip="View Debit Note"
                   (onClick)="viewing.set(r)" />
               </td>
             </tr>
@@ -133,7 +133,7 @@
     <div class="dn-header">
       <div>
         <h3 class="dn-title">إشعار مدين ضريبي / DEBIT NOTE</h3>
-        <div class="dn-subtitle">Simplified Tax Debit Note | ZATCA Phase 2 Compliant</div>
+        <div class="dn-subtitle">Debit Note</div>
       </div>
       <div class="dn-qr"><i class="pi pi-qrcode" aria-hidden="true"></i></div>
     </div>

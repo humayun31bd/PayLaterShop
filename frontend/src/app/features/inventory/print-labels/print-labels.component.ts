@@ -162,7 +162,7 @@ export class PrintLabelsComponent implements OnInit {
   // Settings Object
   settings: LabelSettings = {
     showShopName: true,
-    shopName: 'Intelligent ERP Store',
+    shopName: 'Pay Later Shop',
     showShopPhone: true,
     shopPhone: '+966 50 123 4567',
     showShopAddress: false,

@@ -202,8 +202,7 @@ export class TenantSettingsComponent implements OnInit {
         { id: 'language', label: 'Language Settings', icon: 'pi pi-language' },
         { id: 'taxes', label: 'Manage Taxes', icon: 'pi pi-percentage' },
         { id: 'payments', label: 'Payment Methods', icon: 'pi pi-credit-card' },
-        { id: 'plans', label: 'Marketing Plans', icon: 'pi pi-star' },
-        { id: 'zatca', label: 'ZATCA Integration', icon: 'pi pi-verified' }
+        { id: 'plans', label: 'Marketing Plans', icon: 'pi pi-star' }
       ]
     }
   ];

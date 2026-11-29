@@ -194,7 +194,7 @@ import { TenantSettingsService } from '../../../../core/services/tenant-settings
         <!-- Footer -->
         <div class="modal-footer">
           <span class="compliance-note">
-            Intelligent ERP Accounting Standard • Maker-Checker & Outbox Sync Enabled
+            Pay Later Shop Accounting Standard • Maker-Checker & Outbox Sync Enabled
           </span>
           <button type="button" class="btn-primary" (click)="close()">
             <i class="pi pi-check-circle"></i>

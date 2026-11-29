@@ -210,7 +210,7 @@ export class PosTerminalComponent implements OnInit {
   // 4. Receipt Customization & Settings (Flutter ReceiptCustomizationModal)
   showReceiptSettingsModal = signal<boolean>(false);
   receiptSettings = {
-    template: 'Thermal 80mm (ZATCA Phase 2)',
+    template: 'Thermal 80mm',
     paperWidth: '80mm',
     currency: this.tenantSettings.currencyCode(),
     language: 'Dual (Arabic & English)',

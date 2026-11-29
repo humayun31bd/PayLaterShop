@@ -4,7 +4,7 @@
     <div class="header-titles">
       <div class="badge-row">
         <span class="terminal-badge"><i class="pi pi-desktop"></i> POS Operations</span>
-        <span class="zatca-badge"><i class="pi pi-shield"></i> ZATCA Phase-2 Ready</span>
+        
       </div>
       <h1 class="page-title">POS Analytics & Intelligence Dashboard</h1>
       <p class="page-subtitle">Real-time cashier velocity, product sales reports, inventory reorder alerts, and terminal settings</p>
@@ -283,7 +283,7 @@
         <div class="config-icon"><i class="pi pi-print"></i></div>
         <div class="config-text">
           <span class="config-name">Thermal Receipt Printer</span>
-          <p class="config-desc">Target format for ZATCA Phase-2 encrypted QR code thermal slips.</p>
+          <p class="config-desc">Receipt format for thermal printer slips.</p>
         </div>
         <div class="config-control">
           <select [ngModel]="printerSize()" (ngModelChange)="printerSize.set($event)" class="config-select">
@@ -342,7 +342,7 @@
               <th>Date & Time</th>
               <th>Total Amount</th>
               <th>Payment Status</th>
-              <th>ZATCA Status</th>
+              <th>Status</th>
               <th>Action</th>
             </tr>
           </thead>

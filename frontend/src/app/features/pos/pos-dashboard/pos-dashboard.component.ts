@@ -67,7 +67,7 @@ export class PosDashboardComponent implements OnInit {
     { label: 'Inventory Stock', labelAr: 'المخزون', icon: 'pi pi-box', route: '/inventory', color: '#eab308', bg: 'rgba(234,179,8,0.1)' },
     { label: 'Trial Balance', labelAr: 'ميزان المراجعة', icon: 'pi pi-chart-line', route: '/reports/trial-balance', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)' },
     { label: 'Payment Receipts', labelAr: 'سندات القبض', icon: 'pi pi-credit-card', route: '/invoices', color: '#10b981', bg: 'rgba(16,185,129,0.1)' },
-    { label: 'ZATCA Compliance', labelAr: 'امتثال زاتكا', icon: 'pi pi-shield', route: '/invoices', color: '#8b5cf6', bg: 'rgba(139,92,246,0.1)' },
+    { label: 'VAT Invoices', labelAr: 'VAT Invoices', icon: 'pi pi-shield', route: '/invoices', color: '#8b5cf6', bg: 'rgba(139,92,246,0.1)' },
   ];
 
   // Quick actions limited to enabled modules (Settings > Modules & Features)

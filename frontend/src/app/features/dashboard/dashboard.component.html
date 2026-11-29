@@ -10,12 +10,6 @@
     <div class="hero-titles">
       <div class="title-with-badge">
         <h1 class="page-title">Executive Financial Dashboard</h1>
-        <!-- ZATCA Phase 2 Live Badge -->
-        <div class="zatca-live-badge" [class.healthy]="stats().isZatcaHealthy" [class.unhealthy]="!stats().isZatcaHealthy">
-          <span class="pulse-dot"></span>
-          <i class="pi pi-shield"></i>
-          <span>ZATCA Phase 2: {{ stats().isZatcaHealthy ? 'Live Gateway Connected' : 'Offline Queue Mode' }}</span>
-        </div>
       </div>
       <p class="page-subtitle">Real-time enterprise metrics, cash liquidity, and tax compliance overview</p>
     </div>
@@ -29,15 +23,6 @@
   </div>
 
   <!-- ZATCA Warning Banner (if offline, matching Flutter) -->
-  @if (!stats().isZatcaHealthy) {
-    <div class="zatca-alert-banner">
-      <i class="pi pi-exclamation-triangle"></i>
-      <div class="alert-content">
-        <strong>ZATCA Gateway Warning:</strong>
-        <span>E-Invoicing clearing service is currently operating in offline queue mode. Documents will auto-sync upon reconnection.</span>
-      </div>
-    </div>
-  }
 
   <!-- 4 Core Grand KPI Cards (Flutter Parity) -->
   <div class="kpi-grid">
@@ -76,7 +61,7 @@
     <!-- 3. Cleared Invoices (ZATCA) -->
     <div class="kpi-card invoices-card">
       <div class="kpi-card-top">
-        <span class="card-label">Cleared Invoices</span>
+        <span class="card-label">Issued Invoices</span>
         <div class="icon-bubble invoices-bubble">
           <i class="pi pi-receipt"></i>
         </div>
@@ -84,8 +69,7 @@
       <div class="card-value">{{ stats().invoicesCleared }}</div>
       <div class="card-trend up">
         <i class="pi pi-check"></i>
-        <span class="trend-num">100%</span>
-        <span class="trend-desc">ZATCA clearance rate</span>
+        <span class="trend-desc">total invoices issued</span>
       </div>
     </div>
 
@@ -149,7 +133,7 @@
         <div class="panel-titles">
           <h2 class="panel-title">
             <i class="pi pi-history"></i>
-            <span>Recent Invoices & ZATCA Filings</span>
+            <span>Recent Invoices</span>
           </h2>
           <span class="panel-subtitle">Latest issued tax invoices and clearing status</span>
         </div>
@@ -241,34 +225,6 @@
         </div>
       </div>
 
-      <!-- 2. ZATCA Compliance Spec Box -->
-      <div class="panel-card compliance-card">
-        <div class="panel-header">
-          <h2 class="panel-title">
-            <i class="pi pi-lock"></i>
-            <span>ZATCA Phase 2 Security</span>
-          </h2>
-          <span class="status-shield"><i class="pi pi-verified"></i> Enforced</span>
-        </div>
-        <div class="panel-body">
-          <div class="spec-row">
-            <span class="spec-label">Cryptographic Algorithm:</span>
-            <span class="spec-val">ECDSA secp256k1</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-label">Invoice Hashing:</span>
-            <span class="spec-val">SHA-256 Digest Chain</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-label">QR Code Standard:</span>
-            <span class="spec-val">TLV Base64 Format</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-label">Compliance Certificate:</span>
-            <span class="spec-val text-emerald">Production CSID Active</span>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -304,10 +260,6 @@
             <div class="info-row">
               <span class="key">Timestamp:</span>
               <span class="value">{{ doc.issueDatetime | date:'medium' }}</span>
-            </div>
-            <div class="info-row">
-              <span class="key">ZATCA Clearance:</span>
-              <span class="value">{{ doc.zatcaStatus === 'CLEARED' ? 'Cleared & Cryptographically Signed' : 'Submitted' }}</span>
             </div>
           </div>
         </div>

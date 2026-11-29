@@ -218,7 +218,7 @@ export class VoucherPdfPrinter {
         </div>
 
         <div class="footer-note">
-          Generated automatically by Intelligent ERP Accounts System • Invariant Audit Hash Validated
+          Generated automatically by Pay Later Shop Accounts System • Invariant Audit Hash Validated
         </div>
 
         <script>

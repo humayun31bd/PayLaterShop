@@ -204,7 +204,7 @@ import { CommonModule } from '@angular/common';
         <!-- Footer -->
         <div class="modal-footer">
           <span class="compliance-note">
-            Intelligent ERP Accounting Standard • IFRS / GAAP Compliant
+            Pay Later Shop Accounting Standard • IFRS / GAAP Compliant
           </span>
           <button type="button" class="btn-primary" (click)="close()">
             <i class="pi pi-check-circle"></i>
