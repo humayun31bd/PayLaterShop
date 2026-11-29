@@ -59,3 +59,4 @@ dist/
 *.log
 .env.local
 .env.*.local
+deploy/.secrets.json
