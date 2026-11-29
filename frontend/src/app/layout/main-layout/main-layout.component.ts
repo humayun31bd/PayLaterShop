@@ -71,7 +71,8 @@ export class MainLayoutComponent implements OnInit {
   }
 
   isCollapsed = signal(false);
-  isArabic = signal(false);
+  /** true = Bangla UI (field name kept from the original Arabic toggle). Persisted per browser. */
+  isArabic = signal(typeof localStorage !== 'undefined' && localStorage.getItem('pls_lang') === 'bn');
   searchQuery = signal('');
   isPosTerminal = signal(false);
   /** Phone / tablet: sidebar is an off-canvas drawer. */
@@ -116,143 +117,143 @@ export class MainLayoutComponent implements OnInit {
   static readonly MENU: SidebarGroup[] = [
     {
       label: 'Main',
-      labelAr: 'الرئيسية',
+      labelAr: 'প্রধান',
       icon: 'pi pi-th-large',
       permissionKey: 'main',
       children: [
-        { label: 'Executive Dashboard', labelAr: 'لوحة التحكم التنفيذية', icon: 'pi pi-th-large', route: '/dashboard' },
-        { label: 'Analytics & Insights', labelAr: 'التحليلات والرؤى', icon: 'pi pi-chart-pie', route: '/analytics' }
+        { label: 'Executive Dashboard', labelAr: 'ড্যাশবোর্ড', icon: 'pi pi-th-large', route: '/dashboard' },
+        { label: 'Analytics & Insights', labelAr: 'বিশ্লেষণ ও অন্তর্দৃষ্টি', icon: 'pi pi-chart-pie', route: '/analytics' }
       ]
     },
     {
       label: 'Sales & POS',
-      labelAr: 'المبيعات ونقاط البيع',
+      labelAr: 'বিক্রয় ও POS',
       icon: 'pi pi-desktop',
       permissionKey: 'sales',
       children: [
-        { label: 'POS Register Terminal', labelAr: 'شاشة نقطة البيع (POS)', icon: 'pi pi-desktop', route: '/pos/terminal' },
-        { label: 'POS Analytics Dashboard', labelAr: 'تحليلات نقطة البيع', icon: 'pi pi-chart-bar', route: '/pos/dashboard' },
-        { label: 'Sales Tax Invoices', labelAr: 'فواتير المبيعات الضريبية', icon: 'pi pi-receipt', route: '/invoices' },
-        { label: 'Customer Directory', labelAr: 'دليل العملاء', icon: 'pi pi-users', route: '/clients' }
+        { label: 'POS Register Terminal', labelAr: 'POS বিক্রয় টার্মিনাল', icon: 'pi pi-desktop', route: '/pos/terminal' },
+        { label: 'POS Analytics Dashboard', labelAr: 'POS বিশ্লেষণ', icon: 'pi pi-chart-bar', route: '/pos/dashboard' },
+        { label: 'Sales Tax Invoices', labelAr: 'বিক্রয় ভ্যাট ইনভয়েস', icon: 'pi pi-receipt', route: '/invoices' },
+        { label: 'Customer Directory', labelAr: 'গ্রাহক তালিকা', icon: 'pi pi-users', route: '/clients' }
       ]
     },
     {
       label: 'Inventory & Stock',
-      labelAr: 'المخزون والمنتجات',
+      labelAr: 'ইনভেন্টরি ও স্টক',
       icon: 'pi pi-box',
       permissionKey: 'inventory',
       children: [
-        { label: 'Products & Master Catalog', labelAr: 'المنتجات والكتالوج الرئيسي', icon: 'pi pi-box', route: '/inventory' },
-        { label: 'Stock Management & Transfer', labelAr: 'إدارة المخزون والتحويلات', icon: 'pi pi-building', route: '/inventory/stock-management' },
-        { label: 'Opening Stock Entry', labelAr: 'إدخال الرصيد الافتتاحي', icon: 'pi pi-database', route: '/inventory/opening-stock' },
-        { label: 'Product Categories', labelAr: 'تصنيفات المنتجات', icon: 'pi pi-tags', route: '/inventory/categories' },
-        { label: 'Sub Categories', labelAr: 'الفئات الفرعية', icon: 'pi pi-sitemap', route: '/inventory/sub-categories' },
-        { label: 'Print Barcode Labels', labelAr: 'طباعة ملصقات البار كود', icon: 'pi pi-qrcode', route: '/inventory/print-labels' },
-        { label: 'Stock Movement Report', labelAr: 'تقرير حركة المخزون', icon: 'pi pi-chart-bar', route: '/inventory/stock-report' },
-        { label: 'Inventory Report', labelAr: 'تقرير المخزون', icon: 'pi pi-file-excel', route: '/inventory/report' },
-        { label: 'Units of Measure', labelAr: 'وحدات القياس', icon: 'pi pi-sliders-h', route: '/inventory/units' },
-        { label: 'Variable Products', labelAr: 'المنتجات المتغيرة', icon: 'pi pi-clone', route: '/inventory/variable-products' }
+        { label: 'Products & Master Catalog', labelAr: 'পণ্য ও ক্যাটালগ', icon: 'pi pi-box', route: '/inventory' },
+        { label: 'Stock Management & Transfer', labelAr: 'স্টক ব্যবস্থাপনা ও স্থানান্তর', icon: 'pi pi-building', route: '/inventory/stock-management' },
+        { label: 'Opening Stock Entry', labelAr: 'প্রারম্ভিক স্টক এন্ট্রি', icon: 'pi pi-database', route: '/inventory/opening-stock' },
+        { label: 'Product Categories', labelAr: 'পণ্যের ক্যাটাগরি', icon: 'pi pi-tags', route: '/inventory/categories' },
+        { label: 'Sub Categories', labelAr: 'সাব ক্যাটাগরি', icon: 'pi pi-sitemap', route: '/inventory/sub-categories' },
+        { label: 'Print Barcode Labels', labelAr: 'বারকোড লেবেল প্রিন্ট', icon: 'pi pi-qrcode', route: '/inventory/print-labels' },
+        { label: 'Stock Movement Report', labelAr: 'স্টক চলাচল রিপোর্ট', icon: 'pi pi-chart-bar', route: '/inventory/stock-report' },
+        { label: 'Inventory Report', labelAr: 'ইনভেন্টরি রিপোর্ট', icon: 'pi pi-file-excel', route: '/inventory/report' },
+        { label: 'Units of Measure', labelAr: 'পরিমাপের একক', icon: 'pi pi-sliders-h', route: '/inventory/units' },
+        { label: 'Variable Products', labelAr: 'ভেরিয়েবল পণ্য', icon: 'pi pi-clone', route: '/inventory/variable-products' }
       ]
     },
     {
       label: 'Procurement & Purchases',
-      labelAr: 'المشتريات والتوريد',
+      labelAr: 'ক্রয় ও সংগ্রহ',
       icon: 'pi pi-shopping-cart',
       permissionKey: 'purchasing',
       children: [
-        { label: 'Purchase Bills & Invoices', labelAr: 'فواتير المشتريات', icon: 'pi pi-shopping-cart', route: '/purchases' },
-        { label: 'Supplier Quotations', labelAr: 'عروض أسعار الموردين', icon: 'pi pi-file-edit', route: '/purchases/quotations', minFlow: 'COMPLEX' },
-        { label: 'Purchase Orders', labelAr: 'أوامر الشراء', icon: 'pi pi-clipboard', route: '/purchases/purchase-orders', minFlow: 'COMPLEX' },
-        { label: 'Goods Received (GRN)', labelAr: 'إشعارات الاستلام', icon: 'pi pi-inbox', route: '/purchases/goods-received', minFlow: 'COMPLEX' },
-        { label: 'Quality Check (QC)', labelAr: 'فحص الجودة', icon: 'pi pi-check-circle', route: '/purchases/quality-check', minFlow: 'COMPLEX' },
-        { label: 'Comparative Statement', labelAr: 'بيان المقارنة', icon: 'pi pi-chart-bar', route: '/purchases/comparative-statement', minFlow: 'COMPLEX' },
-        { label: 'Supplier Directory', labelAr: 'دليل الموردين', icon: 'pi pi-truck', route: '/suppliers' }
+        { label: 'Purchase Bills & Invoices', labelAr: 'ক্রয় বিল ও ইনভয়েস', icon: 'pi pi-shopping-cart', route: '/purchases' },
+        { label: 'Supplier Quotations', labelAr: 'সরবরাহকারীর কোটেশন', icon: 'pi pi-file-edit', route: '/purchases/quotations', minFlow: 'COMPLEX' },
+        { label: 'Purchase Orders', labelAr: 'ক্রয় আদেশ', icon: 'pi pi-clipboard', route: '/purchases/purchase-orders', minFlow: 'COMPLEX' },
+        { label: 'Goods Received (GRN)', labelAr: 'পণ্য গ্রহণ (GRN)', icon: 'pi pi-inbox', route: '/purchases/goods-received', minFlow: 'COMPLEX' },
+        { label: 'Quality Check (QC)', labelAr: 'মান যাচাই (QC)', icon: 'pi pi-check-circle', route: '/purchases/quality-check', minFlow: 'COMPLEX' },
+        { label: 'Comparative Statement', labelAr: 'তুলনামূলক বিবরণী', icon: 'pi pi-chart-bar', route: '/purchases/comparative-statement', minFlow: 'COMPLEX' },
+        { label: 'Supplier Directory', labelAr: 'সরবরাহকারী তালিকা', icon: 'pi pi-truck', route: '/suppliers' }
       ]
     },
     {
       label: 'Accounts & Finance',
-      labelAr: 'الحسابات والمالية',
+      labelAr: 'হিসাব ও অর্থ',
       icon: 'pi pi-wallet',
       permissionKey: 'accounting',
       children: [
-        { label: 'Accounts Overview', labelAr: 'نظرة عامة على الحسابات', icon: 'pi pi-chart-line', route: '/accounting/dashboard' },
-        { label: 'Chart of Accounts (COA)', labelAr: 'شجرة الحسابات (COA)', icon: 'pi pi-sitemap', route: '/accounting/coa' },
-        { label: 'Vouchers', labelAr: 'السندات المالية', icon: 'pi pi-ticket', route: '/accounting/vouchers' },
-        { label: 'Voucher Approval Center', labelAr: 'اعتماد السندات المالية', icon: 'pi pi-check-square', route: '/accounting/voucher-approval' },
-        { label: 'General Ledger Book', labelAr: 'دفتر الأستاذ العام', icon: 'pi pi-book', route: '/accounting/ledger' },
-        { label: 'Cheque Book & Leaves', labelAr: 'دفتر وقوائم الشيكات', icon: 'pi pi-file', route: '/accounting/cheques' },
-        { label: 'Financial Statements & Reports', labelAr: 'القوائم والتقارير المالية', icon: 'pi pi-file-excel', route: '/reports' },
-        { label: 'Payment Gateways', labelAr: 'بوابات الدفع الإلكتروني', icon: 'pi pi-credit-card', route: '/payments' }
+        { label: 'Accounts Overview', labelAr: 'হিসাব সংক্ষেপ', icon: 'pi pi-chart-line', route: '/accounting/dashboard' },
+        { label: 'Chart of Accounts (COA)', labelAr: 'হিসাবের তালিকা (COA)', icon: 'pi pi-sitemap', route: '/accounting/coa' },
+        { label: 'Vouchers', labelAr: 'ভাউচার', icon: 'pi pi-ticket', route: '/accounting/vouchers' },
+        { label: 'Voucher Approval Center', labelAr: 'ভাউচার অনুমোদন', icon: 'pi pi-check-square', route: '/accounting/voucher-approval' },
+        { label: 'General Ledger Book', labelAr: 'সাধারণ খতিয়ান', icon: 'pi pi-book', route: '/accounting/ledger' },
+        { label: 'Cheque Book & Leaves', labelAr: 'চেক বই ও পাতা', icon: 'pi pi-file', route: '/accounting/cheques' },
+        { label: 'Financial Statements & Reports', labelAr: 'আর্থিক বিবরণী ও রিপোর্ট', icon: 'pi pi-file-excel', route: '/reports' },
+        { label: 'Payment Gateways', labelAr: 'পেমেন্ট গেটওয়ে', icon: 'pi pi-credit-card', route: '/payments' }
       ]
     },
     {
       label: 'Human Resource (HRM)',
-      labelAr: 'الموارد البشرية (HRM)',
+      labelAr: 'মানবসম্পদ (HRM)',
       icon: 'pi pi-id-card',
       permissionKey: 'hr',
       children: [
-        { label: 'HR Overview Dashboard', labelAr: 'لوحة تحكم الموارد البشرية', icon: 'pi pi-briefcase', route: '/hr/dashboard' },
-        { label: 'My Self-Service', labelAr: 'الخدمة الذاتية', icon: 'pi pi-user', route: '/my' },
-        { label: 'Employee Directory', labelAr: 'دليل الموظفين', icon: 'pi pi-id-card', route: '/hr/employees' },
-        { label: 'Daily Attendance & Time logs', labelAr: 'سجل الحضور والانصراف', icon: 'pi pi-clock', route: '/hr/attendance' },
-        { label: 'Leave Requests & Approvals', labelAr: 'طلبات الإجازات والموافقات', icon: 'pi pi-calendar-times', route: '/hr/leaves' },
-        { label: 'Overtime Register', labelAr: 'سجل العمل الإضافي', icon: 'pi pi-stopwatch', route: '/hr/overtime' },
-        { label: 'Payroll Engine & Slips', labelAr: 'مسير الرواتب والمسيرات', icon: 'pi pi-dollar', route: '/hr/payroll' },
-        { label: 'Salary Statement', labelAr: 'كشف الرواتب', icon: 'pi pi-table', route: '/hr/salary-statement' },
-        { label: 'Salary Payslip', labelAr: 'قسيمة الراتب', icon: 'pi pi-file', route: '/hr/salary-payslip' },
-        { label: 'Payroll Policy & Pay Scales', labelAr: 'سلم الرواتب والدرجات', icon: 'pi pi-chart-line', route: '/hr/payroll-policy' },
-        { label: 'Loans & Salary Advances', labelAr: 'القروض والسلف المالية', icon: 'pi pi-money-bill', route: '/hr/loans' },
-        { label: 'End of Service (EOSB)', labelAr: 'مكافأة نهاية الخدمة (EOSB)', icon: 'pi pi-calculator', route: '/hr/eosb' }
+        { label: 'HR Overview Dashboard', labelAr: 'মানবসম্পদ ড্যাশবোর্ড', icon: 'pi pi-briefcase', route: '/hr/dashboard' },
+        { label: 'My Self-Service', labelAr: 'আমার সেলফ-সার্ভিস', icon: 'pi pi-user', route: '/my' },
+        { label: 'Employee Directory', labelAr: 'কর্মচারী তালিকা', icon: 'pi pi-id-card', route: '/hr/employees' },
+        { label: 'Daily Attendance & Time logs', labelAr: 'দৈনিক হাজিরা', icon: 'pi pi-clock', route: '/hr/attendance' },
+        { label: 'Leave Requests & Approvals', labelAr: 'ছুটির আবেদন ও অনুমোদন', icon: 'pi pi-calendar-times', route: '/hr/leaves' },
+        { label: 'Overtime Register', labelAr: 'ওভারটাইম রেজিস্টার', icon: 'pi pi-stopwatch', route: '/hr/overtime' },
+        { label: 'Payroll Engine & Slips', labelAr: 'বেতন প্রক্রিয়া ও স্লিপ', icon: 'pi pi-dollar', route: '/hr/payroll' },
+        { label: 'Salary Statement', labelAr: 'বেতন বিবরণী', icon: 'pi pi-table', route: '/hr/salary-statement' },
+        { label: 'Salary Payslip', labelAr: 'বেতন স্লিপ', icon: 'pi pi-file', route: '/hr/salary-payslip' },
+        { label: 'Payroll Policy & Pay Scales', labelAr: 'বেতন নীতি ও স্কেল', icon: 'pi pi-chart-line', route: '/hr/payroll-policy' },
+        { label: 'Loans & Salary Advances', labelAr: 'ঋণ ও অগ্রিম বেতন', icon: 'pi pi-money-bill', route: '/hr/loans' },
+        { label: 'End of Service (EOSB)', labelAr: 'চাকরি শেষের সুবিধা (EOSB)', icon: 'pi pi-calculator', route: '/hr/eosb' }
       ]
     },
     {
       label: 'Bonus',
-      labelAr: 'المكافآت',
+      labelAr: 'বোনাস',
       icon: 'pi pi-gift',
       permissionKey: 'hr',
       children: [
-        { label: 'Bonus Policy', labelAr: 'سياسة المكافآت', icon: 'pi pi-sliders-h', route: '/hr/bonus/policy' },
-        { label: 'Bonus Eligible Employees', labelAr: 'الموظفون المستحقون للمكافأة', icon: 'pi pi-users', route: '/hr/bonus/employees' },
-        { label: 'Generate Bonus (Monthly)', labelAr: 'إنشاء المكافآت الشهرية', icon: 'pi pi-cog', route: '/hr/bonus/generate' },
-        { label: 'Bonus Statements', labelAr: 'كشوف المكافآت', icon: 'pi pi-table', route: '/hr/bonus/statements' },
-        { label: 'Bonus Payslip', labelAr: 'قسيمة المكافأة', icon: 'pi pi-file', route: '/hr/bonus/payslip' }
+        { label: 'Bonus Policy', labelAr: 'বোনাস নীতি', icon: 'pi pi-sliders-h', route: '/hr/bonus/policy' },
+        { label: 'Bonus Eligible Employees', labelAr: 'বোনাসযোগ্য কর্মচারী', icon: 'pi pi-users', route: '/hr/bonus/employees' },
+        { label: 'Generate Bonus (Monthly)', labelAr: 'বোনাস তৈরি (মাসিক)', icon: 'pi pi-cog', route: '/hr/bonus/generate' },
+        { label: 'Bonus Statements', labelAr: 'বোনাস বিবরণী', icon: 'pi pi-table', route: '/hr/bonus/statements' },
+        { label: 'Bonus Payslip', labelAr: 'বোনাস স্লিপ', icon: 'pi pi-file', route: '/hr/bonus/payslip' }
       ]
     },
     {
       label: 'Staff Benefit Management',
-      labelAr: 'إدارة مزايا الموظفين',
+      labelAr: 'কর্মী সুবিধা ব্যবস্থাপনা',
       icon: 'pi pi-gift',
       permissionKey: 'benefits',
       children: [
-        { label: 'Benefits Overview', labelAr: 'نظرة عامة على المزايا', icon: 'pi pi-chart-bar', route: '/benefits/dashboard' },
-        { label: 'Employee Loans', labelAr: 'قروض الموظفين', icon: 'pi pi-wallet', route: '/benefits/loans' },
-        { label: 'Apply for Loan', labelAr: 'طلب قرض', icon: 'pi pi-plus-circle', route: '/benefits/apply' },
-        { label: 'Loan Approvals', labelAr: 'اعتماد القروض', icon: 'pi pi-check-square', route: '/benefits/approvals' },
-        { label: 'Loan Upload', labelAr: 'رفع القروض', icon: 'pi pi-upload', route: '/benefits/upload' },
-        { label: 'Provident Fund (PF)', labelAr: 'صندوق الادخار', icon: 'pi pi-briefcase', route: '/benefits/pf' },
-        { label: 'PF Members & Balances', labelAr: 'أعضاء الصندوق والأرصدة', icon: 'pi pi-users', route: '/benefits/pf/members' },
-        { label: 'PF Rules & Policy', labelAr: 'قواعد وسياسة الصندوق', icon: 'pi pi-book', route: '/benefits/pf/rules' },
-        { label: 'PF Trustee Board', labelAr: 'مجلس أمناء الصندوق', icon: 'pi pi-id-card', route: '/benefits/pf/trustees' },
-        { label: 'PF Profit', labelAr: 'أرباح الصندوق', icon: 'pi pi-percentage', route: '/benefits/pf/profit' },
-        { label: 'PF Statements & Slips', labelAr: 'كشوف وقسائم الصندوق', icon: 'pi pi-file', route: '/benefits/pf/statements' },
-        { label: 'Gratuity Policy', labelAr: 'سياسة مكافأة نهاية الخدمة', icon: 'pi pi-book', route: '/benefits/gratuity/policy' },
-        { label: 'Gratuity Members', labelAr: 'أعضاء مكافأة نهاية الخدمة', icon: 'pi pi-users', route: '/benefits/gratuity/members' },
-        { label: 'Gratuity Statements', labelAr: 'كشوف مكافأة نهاية الخدمة', icon: 'pi pi-file-check', route: '/benefits/gratuity/statements' },
-        { label: 'Gratuity Trustee Board', labelAr: 'مجلس أمناء المكافأة', icon: 'pi pi-id-card', route: '/benefits/gratuity/trustees' },
-        { label: 'Loan Policies', labelAr: 'سياسات القروض', icon: 'pi pi-shield', route: '/benefits/policies' },
-        { label: 'Benefit Reports', labelAr: 'تقارير المزايا', icon: 'pi pi-file-excel', route: '/benefits/reports' },
-        { label: 'Notifications', labelAr: 'الإشعارات', icon: 'pi pi-bell', route: '/benefits/notifications' }
+        { label: 'Benefits Overview', labelAr: 'সুবিধা সংক্ষেপ', icon: 'pi pi-chart-bar', route: '/benefits/dashboard' },
+        { label: 'Employee Loans', labelAr: 'কর্মচারী ঋণ', icon: 'pi pi-wallet', route: '/benefits/loans' },
+        { label: 'Apply for Loan', labelAr: 'ঋণের আবেদন', icon: 'pi pi-plus-circle', route: '/benefits/apply' },
+        { label: 'Loan Approvals', labelAr: 'ঋণ অনুমোদন', icon: 'pi pi-check-square', route: '/benefits/approvals' },
+        { label: 'Loan Upload', labelAr: 'ঋণ আপলোড', icon: 'pi pi-upload', route: '/benefits/upload' },
+        { label: 'Provident Fund (PF)', labelAr: 'প্রভিডেন্ট ফান্ড (PF)', icon: 'pi pi-briefcase', route: '/benefits/pf' },
+        { label: 'PF Members & Balances', labelAr: 'PF সদস্য ও ব্যালেন্স', icon: 'pi pi-users', route: '/benefits/pf/members' },
+        { label: 'PF Rules & Policy', labelAr: 'PF নিয়ম ও নীতি', icon: 'pi pi-book', route: '/benefits/pf/rules' },
+        { label: 'PF Trustee Board', labelAr: 'PF ট্রাস্টি বোর্ড', icon: 'pi pi-id-card', route: '/benefits/pf/trustees' },
+        { label: 'PF Profit', labelAr: 'PF মুনাফা', icon: 'pi pi-percentage', route: '/benefits/pf/profit' },
+        { label: 'PF Statements & Slips', labelAr: 'PF বিবরণী ও স্লিপ', icon: 'pi pi-file', route: '/benefits/pf/statements' },
+        { label: 'Gratuity Policy', labelAr: 'গ্র্যাচুইটি নীতি', icon: 'pi pi-book', route: '/benefits/gratuity/policy' },
+        { label: 'Gratuity Members', labelAr: 'গ্র্যাচুইটি সদস্য', icon: 'pi pi-users', route: '/benefits/gratuity/members' },
+        { label: 'Gratuity Statements', labelAr: 'গ্র্যাচুইটি বিবরণী', icon: 'pi pi-file-check', route: '/benefits/gratuity/statements' },
+        { label: 'Gratuity Trustee Board', labelAr: 'গ্র্যাচুইটি ট্রাস্টি বোর্ড', icon: 'pi pi-id-card', route: '/benefits/gratuity/trustees' },
+        { label: 'Loan Policies', labelAr: 'ঋণ নীতি', icon: 'pi pi-shield', route: '/benefits/policies' },
+        { label: 'Benefit Reports', labelAr: 'সুবিধা রিপোর্ট', icon: 'pi pi-file-excel', route: '/benefits/reports' },
+        { label: 'Notifications', labelAr: 'নোটিফিকেশন', icon: 'pi pi-bell', route: '/benefits/notifications' }
       ]
     },
     {
       label: 'System Administration',
-      labelAr: 'إدارة النظام والإعدادات',
+      labelAr: 'সিস্টেম প্রশাসন',
       icon: 'pi pi-cog',
       permissionKey: 'settings',
       children: [
-        { label: 'Tenant General Settings', labelAr: 'الإعدادات العامة للنظام', icon: 'pi pi-cog', route: '/settings' },
-        { label: 'Accounting Settings', labelAr: 'إعدادات المحاسبة والترقيم', icon: 'pi pi-wrench', route: '/accounting/settings' },
-        { label: 'Help Center', labelAr: 'مركز المساعدة', icon: 'pi pi-question-circle', route: '/help' }
+        { label: 'Tenant General Settings', labelAr: 'সাধারণ সেটিংস', icon: 'pi pi-cog', route: '/settings' },
+        { label: 'Accounting Settings', labelAr: 'হিসাব সেটিংস', icon: 'pi pi-wrench', route: '/accounting/settings' },
+        { label: 'Help Center', labelAr: 'সহায়তা কেন্দ্র', icon: 'pi pi-question-circle', route: '/help' }
       ]
     }
   ];
@@ -370,10 +371,10 @@ export class MainLayoutComponent implements OnInit {
       event.preventDefault();
       event.stopPropagation();
 
-      const title = this.isArabic() ? 'ميزة قادمة قريباً' : 'Feature Coming Soon';
+      const title = this.isArabic() ? 'শীঘ্রই আসছে' : 'Feature Coming Soon';
       const featureName = this.isArabic() ? item.labelAr : item.label;
       const detail = this.isArabic()
-        ? `ميزة "${featureName}" قيد التطوير وستتوفر في التحديث القادم بإذن الله!`
+        ? `"${featureName}" ফিচারটি তৈরি হচ্ছে, পরবর্তী আপডেটে পাওয়া যাবে।`
         : `"${featureName}" is under active development and will be available in the next update!`;
 
       this.messageService.add({
@@ -434,6 +435,9 @@ export class MainLayoutComponent implements OnInit {
 
   toggleLanguage() {
     this.isArabic.update(v => !v);
+    const lang = this.isArabic() ? 'bn' : 'en';
+    if (typeof localStorage !== 'undefined') localStorage.setItem('pls_lang', lang);
+    if (typeof document !== 'undefined') document.documentElement.lang = lang;
   }
 
   logout() {

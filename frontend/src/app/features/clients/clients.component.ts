@@ -74,15 +74,15 @@ export class ClientsComponent implements OnInit {
   clientForm = this.fb.group({
     name: ['', Validators.required],
     nameAr: [''],
-    customerType: ['BUSINESS'],
-    vatNumber: ['', [Validators.pattern('^[0-9]{15}$')]],
+    customerType: ['INDIVIDUAL'],
+    vatNumber: ['', [Validators.pattern('^[0-9]{9,13}$')]],
     crNumber: [''],
     email: ['', [Validators.email]],
     phoneNumber: [''],
     address: [''],
-    city: ['Riyadh'],
-    state: ['Riyadh Province'],
-    country: ['Saudi Arabia'],
+    city: ['Dhaka'],
+    state: ['Dhaka Division'],
+    country: ['Bangladesh'],
     creditLimit: [0],
     permitCredit: [false]
   });
@@ -156,15 +156,15 @@ export class ClientsComponent implements OnInit {
     this.clientForm.reset({
       name: '',
       nameAr: '',
-      customerType: 'BUSINESS',
+      customerType: 'INDIVIDUAL',
       vatNumber: '',
       crNumber: '',
       email: '',
       phoneNumber: '',
       address: '',
-      city: 'Riyadh',
-      state: 'Riyadh Province',
-      country: 'Saudi Arabia',
+      city: 'Dhaka',
+      state: 'Dhaka Division',
+      country: 'Bangladesh',
       creditLimit: 0,
       permitCredit: false
     });
@@ -182,9 +182,9 @@ export class ClientsComponent implements OnInit {
       email: client.email || '',
       phoneNumber: client.phoneNumber || '',
       address: client.address || '',
-      city: client.city || 'Riyadh',
-      state: client.state || 'Riyadh Province',
-      country: client.country || 'Saudi Arabia',
+      city: client.city || '',
+      state: client.state || '',
+      country: client.country || 'Bangladesh',
       creditLimit: client.creditLimit || 0,
       permitCredit: client.permitCredit ?? false
     });

@@ -185,7 +185,7 @@
                   {{ client.name }}
                 </span>
                 @if (client.nameAr) {
-                  <span class="client-name-ar font-arabic">{{ client.nameAr }}</span>
+                  <span class="client-name-ar">{{ client.nameAr }}</span>
                 }
                 @if (client.email) {
                   <span class="client-email">{{ client.email }}</span>
@@ -229,7 +229,7 @@
             <!-- City & Country -->
             <td>
               <span class="location-text">
-                {{ client.city || 'Riyadh' }}, {{ client.country || 'SA' }}
+                {{ client.city || '' }}{{ client.city ? ', ' : '' }}{{ client.country || 'Bangladesh' }}
               </span>
             </td>
 
@@ -314,7 +314,7 @@
                   <p-tag [value]="client.customerType || 'BUSINESS'" [severity]="getTypeSeverity(client.customerType)"></p-tag>
                 </div>
                 @if (client.nameAr) {
-                  <span class="card-customer-ar font-arabic">{{ client.nameAr }}</span>
+                  <span class="card-customer-ar">{{ client.nameAr }}</span>
                 }
               </div>
             </div>
@@ -329,13 +329,13 @@
               }
               @if (client.crNumber) {
                 <div class="meta-row font-receipt">
-                  <span class="meta-label">CR Number:</span>
+                  <span class="meta-label">Trade License:</span>
                   <span class="cr-code">{{ client.crNumber }}</span>
                 </div>
               }
               <div class="meta-row">
                 <span class="meta-label">Location:</span>
-                <span class="location-text">{{ client.city || 'Riyadh' }}, {{ client.country || 'SA' }}</span>
+                <span class="location-text">{{ client.city || '' }}{{ client.city ? ', ' : '' }}{{ client.country || 'Bangladesh' }}</span>
               </div>
               @if (client.phoneNumber) {
                 <div class="meta-row contact-meta">
@@ -422,12 +422,12 @@
         <!-- Customer English & Arabic Names -->
         <div class="field-half">
           <label class="field-label">Customer / Company Name (English) *</label>
-          <input pInputText formControlName="name" placeholder="e.g. Al-Faisaliah General Contracting" class="w-full" />
+          <input pInputText formControlName="name" placeholder="e.g. Rahman Traders" class="w-full" />
         </div>
 
         <div class="field-half">
-          <label class="field-label">اسم العميل / الشركة (بالعربية)</label>
-          <input pInputText formControlName="nameAr" placeholder="مثال: شركة الفيصلية للمقاولات" class="w-full font-arabic" dir="rtl" />
+          <label class="field-label">গ্রাহক / প্রতিষ্ঠানের নাম (বাংলা)</label>
+          <input pInputText formControlName="nameAr" placeholder="যেমন: রহমান ট্রেডার্স" class="w-full" />
         </div>
 
         <!-- Customer Classification & ZATCA VAT -->
@@ -445,24 +445,24 @@
         <div class="field-half">
           <label class="field-label">
             VAT Registration Number (BIN)
-            <i class="pi pi-info-circle text-xs text-secondary" pTooltip="15-digit number for Tax Invoices"></i>
+            <i class="pi pi-info-circle text-xs text-secondary" pTooltip="BIN (9 or 13 digits), for VAT invoices"></i>
           </label>
           <input 
             pInputText 
             formControlName="vatNumber" 
-            placeholder="15-digit Tax ID (e.g. 310123456700003)" 
-            maxlength="15" 
+            placeholder="BIN (e.g. 0001234560101)" 
+            maxlength="13" 
             class="w-full font-mono" 
           />
           @if (clientForm.get('vatNumber')?.touched && clientForm.get('vatNumber')?.errors?.['pattern']) {
-            <small class="text-danger">VAT number must be exactly 15 digits.</small>
+            <small class="text-danger">BIN must be 9 to 13 digits.</small>
           }
         </div>
 
         <!-- Commercial Registration & Email -->
         <div class="field-half">
-          <label class="field-label">Commercial Registration (CR Number)</label>
-          <input pInputText formControlName="crNumber" placeholder="10-digit CR number" class="w-full font-mono" />
+          <label class="field-label">Trade License No.</label>
+          <input pInputText formControlName="crNumber" placeholder="Trade license / NID" class="w-full font-mono" />
         </div>
 
         <div class="field-half">
@@ -473,29 +473,29 @@
         <!-- Phone & City -->
         <div class="field-half">
           <label class="field-label">Phone / WhatsApp Number</label>
-          <input pInputText formControlName="phoneNumber" placeholder="+966 50 123 4567" class="w-full" />
+          <input pInputText formControlName="phoneNumber" placeholder="01XXXXXXXXX" class="w-full" />
         </div>
 
         <div class="field-half">
-          <label class="field-label">City</label>
-          <input pInputText formControlName="city" placeholder="Riyadh" class="w-full" />
+          <label class="field-label">City / District</label>
+          <input pInputText formControlName="city" placeholder="Dhaka" class="w-full" />
         </div>
 
         <!-- State/Province & Country -->
         <div class="field-half">
-          <label class="field-label">State / Province</label>
-          <input pInputText formControlName="state" placeholder="Riyadh Province" class="w-full" />
+          <label class="field-label">Division</label>
+          <input pInputText formControlName="state" placeholder="Dhaka Division" class="w-full" />
         </div>
 
         <div class="field-half">
           <label class="field-label">Country</label>
-          <input pInputText formControlName="country" placeholder="Saudi Arabia" class="w-full" />
+          <input pInputText formControlName="country" placeholder="Bangladesh" class="w-full" />
         </div>
 
         <!-- Detailed Street / National Address -->
         <div class="field-full">
-          <label class="field-label">National Address / Street Details</label>
-          <input pInputText formControlName="address" placeholder="Building No, Street Name, District, Postal Code" class="w-full" />
+          <label class="field-label">Address</label>
+          <input pInputText formControlName="address" placeholder="House, Road, Area, Thana, Postcode" class="w-full" />
         </div>
 
         <!-- Credit Terms Section -->

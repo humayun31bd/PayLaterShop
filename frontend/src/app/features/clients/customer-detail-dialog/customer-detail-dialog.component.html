@@ -40,7 +40,7 @@
                   <span>CR: <strong class="font-mono">{{ client.crNumber }}</strong></span>
                 </span>
               }
-              <span><i class="pi pi-map-marker"></i> {{ client.city || 'Riyadh' }}, {{ client.country || 'Saudi Arabia' }}</span>
+              <span><i class="pi pi-map-marker"></i> {{ client.city || '' }}{{ client.city ? ', ' : '' }}{{ client.country || 'Bangladesh' }}</span>
             </div>
           </div>
         </div>
@@ -217,7 +217,7 @@
                 <span class="val font-mono">{{ client.vatNumber || 'Not Registered' }}</span>
               </div>
               <div class="info-item">
-                <span class="label">Commercial Reg (CR):</span>
+                <span class="label">Trade License:</span>
                 <span class="val font-mono">{{ client.crNumber || '—' }}</span>
               </div>
               <div class="info-item">
@@ -234,11 +234,11 @@
               </div>
               <div class="info-item">
                 <span class="label">City / State:</span>
-                <span class="val">{{ client.city || 'Riyadh' }}, {{ client.state || 'Riyadh Province' }}</span>
+                <span class="val">{{ client.city || '—' }}, {{ client.state || '' }}</span>
               </div>
               <div class="info-item">
                 <span class="label">National Address:</span>
-                <span class="val">{{ client.address || 'Saudi Arabia' }}</span>
+                <span class="val">{{ client.address || 'Bangladesh' }}</span>
               </div>
             </div>
           </div>
@@ -339,7 +339,7 @@
                 <span>VAT ID: <strong class="font-mono">{{ client.vatNumber }}</strong></span>
               }
               <span>Phone: {{ client.phoneNumber || '—' }}</span>
-              <span>Address: {{ client.address || client.city || 'Saudi Arabia' }}</span>
+              <span>Address: {{ client.address || client.city || 'Bangladesh' }}</span>
             </div>
 
             <div class="soa-party-box text-right">
@@ -385,7 +385,7 @@
 
           <div class="soa-footer">
             <p>This is a computer-generated statement of account. For inquiries, please contact our accounts department.</p>
-            <p class="font-arabic">هذا كشف حساب صادر آلياً من النظام المحاسبي المتوافق مع هيئة الزكاة والضريبة والجمارك </p>
+            <p>এটি সিস্টেম থেকে তৈরি হিসাব বিবরণী।</p>
           </div>
         </div>
       }

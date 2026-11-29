@@ -125,7 +125,7 @@ export class TenantSettingsComponent implements OnInit {
   saveSuccess = signal<string | null>(null);
   tenantId = signal<string | null>(null);
   status = signal('ACTIVE');
-  countryCode = signal('SA');
+  countryCode = signal('BD');
   businessType = signal('retail');
   marketingPlan = signal('STANDARD');
   selectedNavId = signal('tenant');
@@ -208,13 +208,13 @@ export class TenantSettingsComponent implements OnInit {
   ];
 
   countries: CountryPreset[] = [
-    { countryCode: 'SA', countryName: 'Saudi Arabia', flag: 'SA', currencyCode: 'SAR', currencySymbol: 'R.S', decimalPlaces: 2, defaultTaxRate: 15, taxType: 'VAT', timezone: 'Asia/Riyadh', dateFormat: 'YYYY-MM-DD', compliance: 'ZATCA (Phase 1 & 2)', primaryLanguage: 'ar', secondaryLanguage: 'en' },
+    { countryCode: 'BD', countryName: 'Bangladesh', flag: 'BD', currencyCode: 'BDT', currencySymbol: '৳', decimalPlaces: 2, defaultTaxRate: 15, taxType: 'VAT / Mushak 6.3', timezone: 'Asia/Dhaka', dateFormat: 'DD-MM-YYYY', compliance: 'NBR (Mushak 6.3)', primaryLanguage: 'bn', secondaryLanguage: 'en' },
+    { countryCode: 'SA', countryName: 'Saudi Arabia', flag: 'SA', currencyCode: 'SAR', currencySymbol: 'R.S', decimalPlaces: 2, defaultTaxRate: 15, taxType: 'VAT', timezone: 'Asia/Riyadh', dateFormat: 'YYYY-MM-DD', compliance: 'Saudi VAT', primaryLanguage: 'ar', secondaryLanguage: 'en' },
     { countryCode: 'AE', countryName: 'United Arab Emirates', flag: 'AE', currencyCode: 'AED', currencySymbol: 'AED', decimalPlaces: 2, defaultTaxRate: 5, taxType: 'VAT', timezone: 'Asia/Dubai', dateFormat: 'DD/MM/YYYY', compliance: 'UAE FTA', primaryLanguage: 'ar', secondaryLanguage: 'en' },
     { countryCode: 'OM', countryName: 'Oman', flag: 'OM', currencyCode: 'OMR', currencySymbol: 'OMR', decimalPlaces: 3, defaultTaxRate: 5, taxType: 'VAT', timezone: 'Asia/Muscat', dateFormat: 'DD/MM/YYYY', compliance: 'Oman OTA', primaryLanguage: 'ar', secondaryLanguage: 'en' },
     { countryCode: 'BH', countryName: 'Bahrain', flag: 'BH', currencyCode: 'BHD', currencySymbol: 'BHD', decimalPlaces: 3, defaultTaxRate: 10, taxType: 'VAT', timezone: 'Asia/Bahrain', dateFormat: 'DD/MM/YYYY', compliance: 'Bahrain NBR', primaryLanguage: 'ar', secondaryLanguage: 'en' },
     { countryCode: 'QA', countryName: 'Qatar', flag: 'QA', currencyCode: 'QAR', currencySymbol: 'QAR', decimalPlaces: 2, defaultTaxRate: 0, taxType: 'Exempt / No VAT', timezone: 'Asia/Qatar', dateFormat: 'DD/MM/YYYY', compliance: 'Qatar GTA', primaryLanguage: 'ar', secondaryLanguage: 'en' },
-    { countryCode: 'KW', countryName: 'Kuwait', flag: 'KW', currencyCode: 'KWD', currencySymbol: 'KWD', decimalPlaces: 3, defaultTaxRate: 0, taxType: 'Exempt / No VAT', timezone: 'Asia/Kuwait', dateFormat: 'DD/MM/YYYY', compliance: 'Kuwait MOF', primaryLanguage: 'ar', secondaryLanguage: 'en' },
-    { countryCode: 'BD', countryName: 'Bangladesh', flag: 'BD', currencyCode: 'BDT', currencySymbol: 'BDT', decimalPlaces: 2, defaultTaxRate: 15, taxType: 'VAT / Mushuk 6.3', timezone: 'Asia/Dhaka', dateFormat: 'DD-MM-YYYY', compliance: 'NBR (Mushuk 6.3)', primaryLanguage: 'bn', secondaryLanguage: 'en', tertiaryLanguage: 'ar' }
+    { countryCode: 'KW', countryName: 'Kuwait', flag: 'KW', currencyCode: 'KWD', currencySymbol: 'KWD', decimalPlaces: 3, defaultTaxRate: 0, taxType: 'Exempt / No VAT', timezone: 'Asia/Kuwait', dateFormat: 'DD/MM/YYYY', compliance: 'Kuwait MOF', primaryLanguage: 'ar', secondaryLanguage: 'en' }
   ];
 
   businessTypes: BusinessTypeOption[] = [
@@ -243,15 +243,15 @@ export class TenantSettingsComponent implements OnInit {
     address: [''],
     code: [''],
     logoUrl: [''],
-    countryCode: ['SA', Validators.required],
+    countryCode: ['BD', Validators.required],
     businessType: ['retail'],
     marketingPlan: ['STANDARD'],
-    currencyCode: ['SAR'],
-    currencySymbol: ['R.S'],
+    currencyCode: ['BDT'],
+    currencySymbol: ['৳'],
     taxRate: [15],
     taxType: ['VAT'],
-    timezone: ['Asia/Riyadh'],
-    dateFormat: ['YYYY-MM-DD'],
+    timezone: ['Asia/Dhaka'],
+    dateFormat: ['DD-MM-YYYY'],
     decimalPlaces: [2]
   });
 
@@ -336,7 +336,7 @@ export class TenantSettingsComponent implements OnInit {
   patchForm(t: TenantInfo) {
     this.tenantId.set(t.id || null);
     this.status.set(t.status || 'ACTIVE');
-    const country = this.countries.find(c => c.countryCode === (t.countryCode || 'SA')) || this.countries[0];
+    const country = this.countries.find(c => c.countryCode === (t.countryCode || 'BD')) || this.countries[0];
     const business = (t.businessType || 'retail').toLowerCase();
     const plan = (t.marketingPlan || 'STANDARD').toUpperCase();
     this.countryCode.set(country.countryCode);
@@ -410,15 +410,15 @@ export class TenantSettingsComponent implements OnInit {
       address: v.address?.trim() || '',
       code: v.code?.trim() || '',
       logoUrl: v.logoUrl?.trim() || '',
-      countryCode: v.countryCode || 'SA',
+      countryCode: v.countryCode || 'BD',
       businessType: v.businessType || 'retail',
       marketingPlan: v.marketingPlan || 'STANDARD',
-      currencyCode: v.currencyCode || 'SAR',
-      currencySymbol: v.currencySymbol || 'R.S',
+      currencyCode: v.currencyCode || 'BDT',
+      currencySymbol: v.currencySymbol || '৳',
       taxRate: Number(v.taxRate) || 0,
       taxType: v.taxType || 'VAT',
-      timezone: v.timezone || 'Asia/Riyadh',
-      dateFormat: v.dateFormat || 'YYYY-MM-DD',
+      timezone: v.timezone || 'Asia/Dhaka',
+      dateFormat: v.dateFormat || 'DD-MM-YYYY',
       decimalPlaces: Number(v.decimalPlaces) || 2
     };
     this.tenantService.updateTenant(payload).subscribe({

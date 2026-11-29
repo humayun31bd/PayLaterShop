@@ -76,7 +76,7 @@
                   [routerLinkActiveOptions]="item.query ? { paths: 'exact', queryParams: 'subset', matrixParams: 'ignored', fragment: 'ignored' } : { exact: item.route === '/hr/employees' || item.route === '/hr/employees/new' }"
                   class="nav-item"
                   [class.coming-soon-item]="!isImplemented(item)"
-                  [title]="isCollapsed() ? (isArabic() ? item.labelAr : item.label) + (!isImplemented(item) ? ' (' + (isArabic() ? 'قريباً' : 'Coming Soon') + ')' : '') : ''"
+                  [title]="isCollapsed() ? (isArabic() ? item.labelAr : item.label) + (!isImplemented(item) ? ' (' + (isArabic() ? 'শীঘ্রই' : 'Coming Soon') + ')' : '') : ''"
                   (click)="onNavItemClick($event, item)"
                 >
                   <i [class]="item.icon + ' nav-icon'"></i>
@@ -86,7 +86,7 @@
                   @if (item.badgeCount && item.badgeCount > 0 && !isCollapsed()) {
                     <span class="nav-badge">{{ item.badgeCount }}</span>
                   } @else if (!isImplemented(item) && !isCollapsed()) {
-                    <span class="nav-soon-badge">{{ isArabic() ? 'قريباً' : 'SOON' }}</span>
+                    <span class="nav-soon-badge">{{ isArabic() ? 'শীঘ্রই' : 'SOON' }}</span>
                   }
                 </a>
               }
@@ -112,8 +112,8 @@
           </div>
 
           <!-- Language Switcher Pill -->
-          <button class="lang-toggle-btn" (click)="toggleLanguage()" [title]="isArabic() ? 'Switch to English' : 'التحويل للعربية'">
-            {{ isArabic() ? 'EN' : 'عربي' }}
+          <button class="lang-toggle-btn" (click)="toggleLanguage()" [title]="isArabic() ? 'Switch to English' : 'বাংলায় দেখুন'">
+            {{ isArabic() ? 'EN' : 'বাংলা' }}
           </button>
         }
 
