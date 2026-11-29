@@ -1,0 +1,159 @@
+<p-toast position="top-right"></p-toast>
+<div class="erp-wrapper" [class.sidebar-collapsed]="isCollapsed() && !isMobile()" [class.mobile-nav-open]="mobileNavOpen()">
+  @if (mobileNavOpen()) {
+    <div class="app-scrim" (click)="mobileNavOpen.set(false)" aria-hidden="true"></div>
+  }
+  <!-- Dark Enterprise ERP Sidebar (Matching Flutter erp_sidebar.dart) -->
+  <aside class="erp-sidebar" id="app-sidebar" [attr.aria-hidden]="isMobile() && !mobileNavOpen() ? 'true' : null">
+    <!-- 64px Header -->
+    <div class="sidebar-header">
+      <div class="brand-box">
+        <div class="brand-logo-gradient">
+          <img src="assets/erp-logo.jpg" alt="Intelligent ERP" class="brand-logo-img" />
+        </div>
+        @if (!isCollapsed()) {
+          <span class="brand-title">Intelligent ERP</span>
+        }
+      </div>
+
+      <button 
+        class="collapse-btn" 
+        (click)="toggleSidebar()" 
+        [title]="isCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+      >
+        <i class="pi" [class.pi-chevron-right]="isCollapsed()" [class.pi-chevron-left]="!isCollapsed()"></i>
+      </button>
+    </div>
+
+    <!-- Search Bar (Visible when expanded) -->
+    @if (!isCollapsed()) {
+      <div class="sidebar-search-container">
+        <div class="search-input-wrapper">
+          <i class="pi pi-search search-icon"></i>
+          <input 
+            type="text" 
+            placeholder="Search menu…" 
+            [ngModel]="searchQuery()" 
+            (ngModelChange)="searchQuery.set($event)"
+          />
+          @if (searchQuery()) {
+            <button class="clear-search-btn" (click)="searchQuery.set('')">
+              <i class="pi pi-times"></i>
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Scrollable Navigation Tree -->
+    <nav class="sidebar-nav-tree">
+      @for (group of filteredGroups(); track group.label) {
+        <div class="nav-group">
+          <!-- Group Header (Accordion Toggle) -->
+          @if (!isCollapsed()) {
+            <div class="group-header" (click)="toggleGroup(group.label)">
+              <div class="group-title-row">
+                <i [class]="group.icon + ' group-icon'"></i>
+                <span class="group-label">{{ isArabic() ? group.labelAr : group.label }}</span>
+              </div>
+              <i 
+                class="pi pi-chevron-right group-chevron" 
+                [class.expanded]="isGroupExpanded(group.label)"
+              ></i>
+            </div>
+          } @else {
+            <div class="group-separator"></div>
+          }
+
+          <!-- Group Nav Items -->
+          @if (isCollapsed() || isGroupExpanded(group.label)) {
+            <div class="group-items">
+              @for (item of group.children; track item.route + (item.query?.['tab'] ?? '')) {
+                <a 
+                  [routerLink]="isImplemented(item) ? item.route : null" 
+                  routerLinkActive="active"
+                  [queryParams]="item.query ?? null"
+                  [routerLinkActiveOptions]="item.query ? { paths: 'exact', queryParams: 'subset', matrixParams: 'ignored', fragment: 'ignored' } : { exact: item.route === '/hr/employees' || item.route === '/hr/employees/new' }"
+                  class="nav-item"
+                  [class.coming-soon-item]="!isImplemented(item)"
+                  [title]="isCollapsed() ? (isArabic() ? item.labelAr : item.label) + (!isImplemented(item) ? ' (' + (isArabic() ? 'قريباً' : 'Coming Soon') + ')' : '') : ''"
+                  (click)="onNavItemClick($event, item)"
+                >
+                  <i [class]="item.icon + ' nav-icon'"></i>
+                  @if (!isCollapsed()) {
+                    <span class="nav-label">{{ isArabic() ? item.labelAr : item.label }}</span>
+                  }
+                  @if (item.badgeCount && item.badgeCount > 0 && !isCollapsed()) {
+                    <span class="nav-badge">{{ item.badgeCount }}</span>
+                  } @else if (!isImplemented(item) && !isCollapsed()) {
+                    <span class="nav-soon-badge">{{ isArabic() ? 'قريباً' : 'SOON' }}</span>
+                  }
+                </a>
+              }
+            </div>
+          }
+        </div>
+      }
+    </nav>
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer">
+      <div class="footer-divider"></div>
+
+      <div class="user-strip">
+        <div class="user-avatar-circle">
+          {{ (authService.currentUser()?.email || 'U').charAt(0).toUpperCase() }}
+        </div>
+
+        @if (!isCollapsed()) {
+          <div class="user-details-col">
+            <span class="user-email-line">{{ authService.currentUser()?.email || 'User Account' }}</span>
+            <span class="user-role-line">{{ authService.currentUser()?.role || 'TENANT_USER' }}</span>
+          </div>
+
+          <!-- Language Switcher Pill -->
+          <button class="lang-toggle-btn" (click)="toggleLanguage()" [title]="isArabic() ? 'Switch to English' : 'التحويل للعربية'">
+            {{ isArabic() ? 'EN' : 'عربي' }}
+          </button>
+        }
+
+        <!-- Logout Action Button -->
+        <button class="logout-icon-btn" (click)="logout()" title="Logout">
+          <i class="pi pi-sign-out"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Viewport Area -->
+  <div class="erp-main" [class.pos-fullscreen]="isPosTerminal()">
+    @if (!isPosTerminal()) {
+      <header class="erp-topbar">
+        <div class="topbar-left">
+          <button type="button" class="app-icon-btn app-menu-btn" (click)="mobileNavOpen.set(!mobileNavOpen())"
+            [attr.aria-expanded]="mobileNavOpen()" aria-controls="app-sidebar" aria-label="Open menu">
+            <i class="pi pi-bars" aria-hidden="true"></i>
+          </button>
+          @if (crumb(); as c) {
+            <div class="app-crumb">
+              <span class="app-crumb-group">{{ c.group }}</span>
+              <span class="app-crumb-sep" aria-hidden="true">/</span>
+              <span class="app-crumb-page">{{ c.page }}</span>
+            </div>
+          }
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="app-icon-btn" (click)="theme.toggle()" [attr.aria-pressed]="theme.dark()"
+            [attr.aria-label]="theme.dark() ? 'Switch to light mode' : 'Switch to dark mode'" [title]="theme.dark() ? 'Light mode' : 'Dark mode'">
+            <i class="pi" [class.pi-sun]="theme.dark()" [class.pi-moon]="!theme.dark()" aria-hidden="true"></i>
+            <span class="app-btn-label">{{ theme.dark() ? 'Light' : 'Dark' }}</span>
+          </button>
+        </div>
+      </header>
+    }
+
+    <main class="page-viewport" [class.pos-viewport]="isPosTerminal()" [class.hr-skin]="isHrRoute()" [style.--hr-eyebrow]="hrEyebrow()">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

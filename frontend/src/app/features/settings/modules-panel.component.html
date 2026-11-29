@@ -1,0 +1,65 @@
+<div class="settings-panel">
+  <div class="panel-toolbar">
+    <div>
+      <h1 class="page-title">Modules &amp; Features</h1>
+      <p class="page-subtitle">Choose which business modules this company uses. Turning a module off hides its menus and pages and blocks its APIs. No data is deleted, and everything comes back when you turn it on again.</p>
+    </div>
+  </div>
+
+  @if (bannerError()) { <div class="alert error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> {{ bannerError() }}</div> }
+  @if (bannerSuccess()) { <div class="alert success" role="status"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ bannerSuccess() }}</div> }
+
+  @if (!isAdmin()) {
+    <div class="alert error" role="note"><i class="pi pi-lock" aria-hidden="true"></i> Only a tenant administrator can change modules. You can view the current setup below.</div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-banner"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Loading modules...</div>
+  } @else {
+    <section class="card">
+      <div class="card-head"><h3><i class="pi pi-bolt" aria-hidden="true"></i> Step 1. Pick a quick setup (optional)</h3></div>
+      <div class="preset-row" role="group" aria-label="Quick setups">
+        @for (p of presets; track p.id) {
+          <button type="button" class="preset-btn" [class.active]="activePreset() === p.id" [attr.aria-pressed]="activePreset() === p.id" [disabled]="!isAdmin()" (click)="applyPreset(p.modules)">
+            {{ p.label }}
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3><i class="pi pi-th-large" aria-hidden="true"></i> Step 2. Fine-tune each module</h3></div>
+      @for (m of cards(); track m.key) {
+        <div class="switch-row">
+          <div>
+            <h4><i [class]="m.icon" style="margin-right: 0.4rem" aria-hidden="true"></i>{{ m.label }}</h4>
+            <p>{{ m.description }}</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" [checked]="isOn(m.key)" [disabled]="!isAdmin()" (change)="toggle(m.key)" [attr.aria-label]="(isOn(m.key) ? 'Disable ' : 'Enable ') + m.label" />
+            <span></span>
+          </label>
+        </div>
+      }
+      <p class="hint">Always available: Dashboard, Settings, users, branches, taxes and ZATCA setup.</p>
+    </section>
+
+    @if (warnings().length) {
+      <div class="alert error" role="note">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>@for (w of warnings(); track w) { {{ w }} }</span>
+      </div>
+    }
+
+    <div class="form-actions">
+      <span class="hint">Step 3. Save to apply for every user of this company.</span>
+      <button type="button" class="btn-cancel" (click)="discard()" [disabled]="!isDirty() || isSaving()">
+        <i class="pi pi-undo" aria-hidden="true"></i> Discard
+      </button>
+      <button type="button" class="btn-primary" (click)="save()" [disabled]="!isAdmin() || !isDirty() || isSaving()">
+        @if (isSaving()) { <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Saving... }
+        @else { <i class="pi pi-save" aria-hidden="true"></i> Save modules }
+      </button>
+    </div>
+  }
+</div>

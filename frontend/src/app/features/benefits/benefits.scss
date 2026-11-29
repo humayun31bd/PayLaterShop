@@ -1,0 +1,120 @@
+// Shared styles for Staff Benefit Management pages.
+:host { display: block; }
+
+.bn-page { display: flex; flex-direction: column; gap: 1rem; padding: 0.25rem; }
+
+.bn-toolbar {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  h1 { margin: 0; font-size: 1.35rem; font-weight: 700; color: #0f172a; }
+  p { margin: 0.25rem 0 0; color: #475569; font-size: 0.875rem; }
+}
+.bn-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+
+.bn-card {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem 1.1rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  h2 { margin: 0 0 0.75rem; font-size: 1rem; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 0.5rem; }
+}
+
+.bn-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; }
+.bn-kpi {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 0.9rem 1rem;
+  .label { font-size: 0.75rem; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; }
+  .value { font-size: 1.35rem; font-weight: 700; color: #0f172a; margin-top: 0.25rem; }
+  .sub { font-size: 0.75rem; color: #64748b; }
+}
+
+.bn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem 1rem; }
+.bn-field {
+  display: flex; flex-direction: column; gap: 0.3rem;
+  label { font-size: 0.8rem; font-weight: 600; color: #334155; }
+  input, select, textarea {
+    border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.65rem; font-size: 0.9rem; background: #fff; color: #0f172a;
+    &:focus { outline: 2px solid #2563eb; outline-offset: 1px; border-color: #2563eb; }
+  }
+  .hint { font-size: 0.75rem; color: #64748b; }
+  &.full { grid-column: 1 / -1; }
+}
+
+.bn-btn {
+  display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 8px; padding: 0.5rem 0.9rem; font-size: 0.85rem;
+  font-weight: 600; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; cursor: pointer; text-decoration: none;
+  &:hover:not(:disabled) { background: #f1f5f9; }
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+  &:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  &.primary { background: #2563eb; border-color: #2563eb; color: #fff; &:hover:not(:disabled) { background: #1d4ed8; } }
+  &.success { background: #047857; border-color: #047857; color: #fff; &:hover:not(:disabled) { background: #065f46; } }
+  &.danger { background: #fff; border-color: #dc2626; color: #b91c1c; &:hover:not(:disabled) { background: #fef2f2; } }
+  &.sm { padding: 0.3rem 0.6rem; font-size: 0.78rem; }
+}
+
+.bn-alert {
+  border-radius: 10px; padding: 0.7rem 0.9rem; font-size: 0.875rem; display: flex; gap: 0.5rem; align-items: flex-start;
+  &.error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+  &.success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+  &.info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+  &.warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+  ul { margin: 0; padding-left: 1.1rem; }
+}
+
+.bn-table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; }
+table.bn-table {
+  width: 100%; border-collapse: collapse; font-size: 0.84rem; background: #fff;
+  th { text-align: left; background: #f8fafc; color: #334155; font-weight: 600; padding: 0.55rem 0.65rem; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+  td { padding: 0.5rem 0.65rem; border-bottom: 1px solid #f1f5f9; color: #0f172a; vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tfoot td { font-weight: 700; background: #f8fafc; }
+  tr.clickable { cursor: pointer; &:hover td { background: #f8fafc; } }
+}
+
+.bn-badge {
+  display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em;
+  background: #f1f5f9; color: #334155;
+  &.PENDING, &.WAITING, &.DUE { background: #fef3c7; color: #92400e; }
+  &.APPROVED { background: #dbeafe; color: #1e40af; }
+  &.DISBURSED, &.PARTIAL { background: #e0e7ff; color: #3730a3; }
+  &.SETTLED, &.PAID { background: #d1fae5; color: #065f46; }
+  &.REJECTED, &.CANCELLED { background: #fee2e2; color: #991b1b; }
+  &.SKIPPED { background: #f1f5f9; color: #475569; }
+}
+
+.bn-filters { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: flex-end; }
+.bn-empty { padding: 2rem 1rem; text-align: center; color: #64748b; }
+
+.bn-steps {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; list-style: none; padding: 0; margin: 0;
+  li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; }
+  .arrow { color: #94a3b8; }
+}
+
+.bn-dialog-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: grid; place-items: center; z-index: 1000; padding: 1rem; }
+.bn-dialog {
+  background: #fff; border-radius: 14px; width: min(560px, 100%); max-height: 90vh; overflow: auto; padding: 1.1rem 1.2rem;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+  .bn-dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+}
+
+.bn-tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+.bn-tab {
+  border: 0; background: transparent; padding: 0.55rem 0.9rem; font-size: 0.85rem; font-weight: 600; color: #475569; cursor: pointer;
+  border-bottom: 2px solid transparent;
+  &.active { color: #1d4ed8; border-bottom-color: #2563eb; }
+  &:focus-visible { outline: 2px solid #2563eb; }
+}
+
+.bn-timeline {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem;
+  li { display: grid; grid-template-columns: 150px 1fr; gap: 0.75rem; font-size: 0.82rem; }
+  .when { color: #64748b; }
+}
+
+.muted { color: #64748b; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+
+@media print {
+  .no-print { display: none !important; }
+  .bn-card { box-shadow: none; border: 0; padding: 0; }
+}

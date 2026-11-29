@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Intelligent ERP</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <script>
+    /* Apply the saved light/dark theme before Angular loads (no flash). Same keys as AppThemeService. */
+    (function () {
+      try {
+        var v = localStorage.getItem('erp.theme') || localStorage.getItem('erp.recruitment.theme');
+        var dark = v ? v === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) { document.documentElement.classList.add('app-dark', 'dark'); document.documentElement.style.colorScheme = 'dark'; }
+      } catch (e) { }
+    })();
+  </script>
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+
+  <!-- Google Fonts Preconnect for Zero-Latency Font Loading -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <!-- Enterprise ERP & POS Font Pairing: Inter, Roboto, Noto Sans, Noto Sans Arabic, Roboto Mono, IBM Plex Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="p-license-host" style="display: none !important; visibility: hidden !important;"></div>
+  <app-root></app-root>
+  <script src="https://support.intelligenterp.tech/widget.js" data-api-url="https://support.intelligenterp.tech" data-assistant-id="erp" defer></script>
+</body>
+</html>

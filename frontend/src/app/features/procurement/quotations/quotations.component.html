@@ -1,0 +1,199 @@
+<div class="quot-page" [attr.dir]="isArabic() ? 'rtl' : 'ltr'" (click)="openMenuId.set(null)">
+  <!-- Header -->
+  <div class="quot-header">
+    <div>
+      <h1 class="quot-title">{{ t('Supplier Quotations (RFQs)', 'عروض أسعار الموردين (RFQs)') }}</h1>
+      <p class="quot-subtitle">{{ t('Manage supplier RFQs, pricing and quotation documents', 'إدارة عروض أسعار الموردين والأسعار والمستندات') }}</p>
+    </div>
+    <div class="quot-actions">
+      <div class="view-toggle" role="group" [attr.aria-label]="t('View mode', 'طريقة العرض')">
+        <button type="button" class="view-btn" [class.active]="!isTableView()"
+          [attr.aria-pressed]="!isTableView()" (click)="isTableView.set(false)"><i class="pi pi-th-large"></i> {{ t('Cards', 'كروت') }}</button>
+        <button type="button" class="view-btn" [class.active]="isTableView()"
+          [attr.aria-pressed]="isTableView()" (click)="isTableView.set(true)"><i class="pi pi-table"></i> {{ t('Grid Table', 'جدول') }}</button>
+      </div>
+      <button type="button" class="btn-outline" (click)="showCsv.set(true)">
+        <i class="pi pi-upload"></i> {{ t('Import CSV', 'استيراد CSV') }}
+      </button>
+      <button type="button" class="btn-outline" (click)="printRegister()">
+        <i class="pi pi-print"></i> {{ t('Print Register', 'طباعة السجل') }}
+      </button>
+      <button type="button" class="btn-icon" [attr.aria-label]="t('Switch Language', 'تغيير اللغة')" [title]="t('Switch Language', 'تغيير اللغة')" (click)="isArabic.set(!isArabic())">
+        <i class="pi pi-language"></i>
+      </button>
+      <button type="button" class="btn-icon" [attr.aria-label]="t('Refresh', 'تحديث')" [title]="t('Refresh', 'تحديث')" (click)="loadQuotations()">
+        <i class="pi pi-refresh"></i>
+      </button>
+      <button type="button" class="btn-primary" (click)="showForm.set(true)">
+        <i class="pi pi-plus"></i> {{ t('New RFQ', 'عرض سعر جديد') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <div class="filter-row">
+      <div class="search-wrap">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input type="text" class="search-input"
+          [attr.aria-label]="t('Search', 'بحث')"
+          [placeholder]="t('Search by RFQ #, Supplier, Ref #, items, notes...', 'بحث برقم RFQ، اسم المورد، الرقم المرجعي، الصنف، الملاحظات...')"
+          [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)" />
+        @if (searchQuery()) {
+          <button type="button" class="search-clear" aria-label="Clear search" (click)="searchQuery.set('')"><i class="pi pi-times"></i></button>
+        }
+      </div>
+      <select class="select-input" [attr.aria-label]="t('Supplier', 'المورد')"
+        [value]="selectedSupplierId() ?? 'ALL'" (change)="onSupplierFilter($any($event.target).value)">
+        <option value="ALL">{{ t('All Suppliers', 'جميع الموردين') }}</option>
+        @for (s of suppliers(); track s.id) {
+          <option [value]="s.id">{{ s.name }}</option>
+        }
+      </select>
+      <select class="select-input" [attr.aria-label]="t('Sort by', 'ترتيب حسب')" [value]="sortBy()" (change)="onSort($any($event.target).value)">
+        <option value="DATE_DESC">{{ t('Newest First', 'الأحدث أولاً') }}</option>
+        <option value="DATE_ASC">{{ t('Oldest First', 'الأقدم أولاً') }}</option>
+        <option value="AMOUNT_DESC">{{ t('Highest Value', 'الأعلى قيمة') }}</option>
+        <option value="AMOUNT_ASC">{{ t('Lowest Value', 'الأقل قيمة') }}</option>
+        <option value="RFQ_NO">{{ t('RFQ Number', 'رقم العرض (تصاعدي)') }}</option>
+      </select>
+    </div>
+    @if (!isLoading() && !loadError()) {
+      <div class="status-row">
+        @for (c of statusChips(); track c.key) {
+          <button type="button" class="chip" [class.active]="selectedStatus() === c.key"
+            [attr.aria-pressed]="selectedStatus() === c.key" (click)="selectedStatus.set(c.key)">{{ c.label }} ({{ c.count }})</button>
+        }
+        <span class="result-count">
+          {{ t('Showing ' + filtered().length + ' of ' + quotations().length + ' RFQs', 'عرض ' + filtered().length + ' من أصل ' + quotations().length + ' عرض سعر') }}
+        </span>
+        @if (hasActiveFilters()) {
+          <button type="button" class="reset-btn" (click)="resetFilters()"><i class="pi pi-filter-slash"></i> {{ t('Reset Filters', 'مسح الفلاتر') }}</button>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Content -->
+  @if (isLoading()) {
+    <div class="state">
+      <i class="pi pi-spin pi-spinner spinner" aria-hidden="true"></i>
+      <span>{{ t('Loading quotations...', 'جاري تحميل عروض الأسعار...') }}</span>
+    </div>
+  } @else if (loadError()) {
+    <div class="error-state">
+      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+      <p>{{ t('Error loading quotations: ', 'خطأ في تحميل عروض الأسعار: ') }}{{ loadError() }}</p>
+      <button type="button" class="btn-primary" (click)="loadQuotations()">{{ t('Retry', 'إعادة المحاولة') }}</button>
+    </div>
+  } @else if (filtered().length === 0) {
+    <div class="empty">
+      <i class="pi pi-file" aria-hidden="true"></i>
+      <p>{{ t('No supplier quotations match your criteria.', 'لا توجد عروض أسعار مطابقة للبحث والفلاتر') }}</p>
+      <div class="empty-actions">
+        <button type="button" class="btn-outline" (click)="showCsv.set(true)"><i class="pi pi-upload"></i> {{ t('Import from CSV', 'استيراد عبر CSV') }}</button>
+        <button type="button" class="btn-primary" (click)="showForm.set(true)"><i class="pi pi-plus"></i> {{ t('Create Quotation', 'إضافة عرض سعر جديد') }}</button>
+      </div>
+    </div>
+  } @else if (isTableView()) {
+    <div class="table-wrap">
+      <table class="quot-table">
+        <thead>
+          <tr>
+            <th>{{ t('RFQ #', 'رقم RFQ') }}</th>
+            <th>{{ t('Supplier', 'المورد') }}</th>
+            <th>{{ t('Supplier Ref', 'المرجع') }}</th>
+            <th>{{ t('Issue Date', 'تاريخ الإصدار') }}</th>
+            <th>{{ t('Valid Until', 'صالح حتى') }}</th>
+            <th class="num">{{ t('Items', 'الأصناف') }}</th>
+            <th class="num">{{ t('Total', 'الإجمالي') }} ({{ tenantSettings.currencySymbol() }})</th>
+            <th>{{ t('Status', 'الحالة') }}</th>
+            <th>{{ t('Actions', 'إجراءات') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (q of filtered(); track q.id; let even = $even) {
+            <tr [class.even-row]="!even">
+              <td><button type="button" class="link-num" (click)="openDetails(q)">{{ q.quotationNumber }}</button></td>
+              <td>
+                <div class="supplier-cell"><i class="pi pi-building" aria-hidden="true"></i>
+                  <div><div class="supplier-name">{{ q.supplierName || code(q.supplierId) }}</div><div class="supplier-code">{{ code(q.supplierId) }}</div></div>
+                </div>
+              </td>
+              <td>{{ q.supplierRefNo || '-' }}</td>
+              <td>{{ q.issueDate.substring(0, 10) }}</td>
+              <td [class.expired]="expired(q)">{{ q.validUntil ? q.validUntil.substring(0, 10) : '-' }}</td>
+              <td class="num"><span class="items-badge">{{ q.items.length }}</span></td>
+              <td class="num strong">{{ toNum(q.totalAmount).toFixed(2) }}</td>
+              <td><span [class]="statusClasses(q.status)">{{ q.status.toUpperCase() }}</span></td>
+              <td>
+                <button type="button" class="act-btn" [attr.aria-label]="t('View Details', 'عرض التفاصيل')" [title]="t('View Details', 'عرض التفاصيل')" (click)="openDetails(q)"><i class="pi pi-eye"></i></button>
+                <button type="button" class="act-btn" [attr.aria-label]="t('Print PDF', 'طباعة PDF')" [title]="t('Print PDF', 'طباعة PDF')" (click)="print(q)"><i class="pi pi-print"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="card-grid">
+      @for (q of filtered(); track q.id) {
+        <div class="quot-card" role="button" tabindex="0" (click)="openDetails(q)" (keydown.enter)="openDetails(q)">
+          <div class="card-top">
+            <div class="avatar">{{ (q.supplierName || 'S').charAt(0).toUpperCase() }}</div>
+            <div class="card-main">
+              <div class="card-num-row">
+                <span class="card-num">{{ q.quotationNumber }}</span>
+                <button type="button" class="copy-btn" [attr.aria-label]="t('Copy RFQ #', 'نسخ رقم RFQ')" [title]="t('Copy RFQ #', 'نسخ رقم RFQ')" (click)="copyNumber(q, $event)"><i class="pi pi-copy"></i></button>
+              </div>
+              <div class="card-supplier">{{ q.supplierName || code(q.supplierId) }}</div>
+            </div>
+            <span [class]="statusClasses(q.status)">{{ q.status.toUpperCase() }}</span>
+            <div class="menu-wrap">
+              <button type="button" class="menu-btn" [attr.aria-label]="t('More actions', 'المزيد')" aria-haspopup="menu" [attr.aria-expanded]="openMenuId() === q.id" (click)="toggleMenu(q.id, $event)"><i class="pi pi-ellipsis-v"></i></button>
+              @if (openMenuId() === q.id) {
+                <div class="menu" role="menu">
+                  <button type="button" role="menuitem" class="menu-item" (click)="$event.stopPropagation(); openDetails(q)"><i class="pi pi-eye"></i> {{ t('View Details', 'عرض التفاصيل') }}</button>
+                  <button type="button" role="menuitem" class="menu-item" (click)="print(q, $event)"><i class="pi pi-print"></i> {{ t('Print PDF', 'طباعة PDF') }}</button>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="card-meta">
+            <span><i class="pi pi-calendar"></i> {{ q.issueDate.substring(0, 10) }}</span>
+            @if (q.validUntil) {
+              <span [class.expired]="expired(q)"><i class="pi pi-calendar-times"></i> {{ q.validUntil.substring(0, 10) }}</span>
+            }
+            <span class="items-badge">{{ q.items.length }} {{ t('Items', 'أصناف') }}</span>
+          </div>
+
+          <div class="card-foot">
+            <div>
+              <div class="card-total-label">{{ t('Total Amount', 'الإجمالي الكلي') }}</div>
+              <div class="card-total">{{ tenantSettings.currencySymbol() }} {{ toNum(q.totalAmount).toFixed(2) }}</div>
+            </div>
+            <div class="card-actions">
+              <button type="button" class="print-chip" [attr.aria-label]="t('Print RFQ PDF', 'طباعة عرض السعر')" [title]="t('Print RFQ PDF', 'طباعة عرض السعر')" (click)="print(q, $event)"><i class="pi pi-print"></i></button>
+              <button type="button" class="details-btn" (click)="$event.stopPropagation(); openDetails(q)">{{ t('Details', 'تفاصيل') }}</button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (toast(); as tst) {
+    <div class="toast" [class.ok]="tst.tone === 'ok'" [class.warn]="tst.tone === 'warn'" [class.err]="tst.tone === 'err'" role="status">{{ tst.text }}</div>
+  }
+</div>
+
+@if (detailsFor(); as dq) {
+  <app-quotation-details-dialog [quotation]="dq" [isArabic]="isArabic()" (closed)="detailsFor.set(null)" (updated)="onQuotationUpdated($event)" />
+}
+@if (showForm()) {
+  <app-quotation-form-dialog [isArabic]="isArabic()" [suppliers]="suppliers()" (closed)="showForm.set(false)" (saved)="onSaved()" />
+}
+@if (showCsv()) {
+  <app-rfq-csv-import-dialog [isArabic]="isArabic()" [suppliers]="suppliers()" (closed)="showCsv.set(false)" (imported)="onImported($event)" />
+}

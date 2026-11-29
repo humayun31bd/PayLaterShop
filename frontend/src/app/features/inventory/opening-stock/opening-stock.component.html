@@ -1,0 +1,345 @@
+<div class="p-4">
+  <!-- Toast -->
+  @if (toast(); as t) {
+    <div class="fixed top-4 right-4 z-50 px-4 py-2 rounded-lg text-white shadow-lg" [class.bg-green-700]="t.type === 'success'" [class.bg-red-700]="t.type === 'error'" [class.bg-blue-700]="t.type === 'info'">{{ t.text }}</div>
+  }
+
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div>
+      <h1 class="text-xl font-bold text-slate-800 m-0">Opening Stock Entry</h1>
+      <p class="text-sm text-slate-500 m-0">Set initial stock quantities and cost per product / warehouse</p>
+    </div>
+    <a routerLink="/inventory" class="px-3 py-2 border rounded-lg text-sm text-slate-600 hover:bg-slate-50 no-underline">
+      <i class="pi pi-arrow-left mr-1"></i> Back to Inventory
+    </a>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-2 mb-4 border-b pb-2">
+    <button type="button" (click)="tab.set('grid')" class="px-4 py-2 rounded-lg text-sm font-semibold" [class.bg-slate-900]="tab() === 'grid'" [class.text-white]="tab() === 'grid'" [class.bg-slate-100]="tab() !== 'grid'" [class.text-slate-600]="tab() !== 'grid'">Grid Entry</button>
+    <button type="button" (click)="tab.set('records')" class="px-4 py-2 rounded-lg text-sm font-semibold" [class.bg-slate-900]="tab() === 'records'" [class.text-white]="tab() === 'records'" [class.bg-slate-100]="tab() !== 'records'" [class.text-slate-600]="tab() !== 'records'">Saved Records ({{ entries().length }})</button>
+  </div>
+
+  @if (tab() === 'grid') {
+    <!-- ===== Grid Entry ===== -->
+    <div class="bg-white border rounded-xl p-4 mb-4">
+      <div class="flex flex-wrap items-end gap-3 mb-3">
+        <div class="relative flex-1 min-w-[240px]">
+          <label class="block text-xs text-slate-500 mb-1">Quick add product (name / SKU / barcode)</label>
+          <input type="text" [ngModel]="quickSearch()" (ngModelChange)="quickSearch.set($event)" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Type to search…" />
+          @if (quickSearch() && quickMatches().length) {
+            <ul class="absolute z-10 mt-1 w-full max-h-64 overflow-auto border rounded-lg bg-white shadow-lg">
+              @for (p of quickMatches(); track p.id) {
+                <li>
+                  <button type="button" (click)="quickAdd(p)" class="block w-full text-left px-3 py-2 text-sm hover:bg-slate-50">
+                    <span class="font-semibold">{{ p.name }}</span>
+                    <span class="text-xs text-slate-500"> · SKU: {{ p.sku || 'N/A' }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+        <label class="text-sm text-slate-600">
+          Opening Date
+          <input type="date" [ngModel]="openingDate()" (ngModelChange)="openingDate.set($event)" class="border rounded-lg px-2 py-2 text-sm" />
+        </label>
+        <label class="text-sm text-slate-600">
+          Warehouse / Branch
+          <select [ngModel]="defaultWarehouse()" (ngModelChange)="defaultWarehouse.set($event)" class="border rounded-lg px-2 py-2 text-sm">
+            @for (w of warehouses(); track w) { <option [value]="w">{{ w }}</option> }
+          </select>
+        </label>
+        <label class="text-sm text-slate-600">
+          Default Rack
+          <input type="text" [ngModel]="defaultRack()" (ngModelChange)="defaultRack.set($event)" class="border rounded-lg px-2 py-2 text-sm" placeholder="Rack A-1" />
+        </label>
+        <button type="button" (click)="openPicker()" class="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700">
+          <i class="pi pi-list mr-1"></i> Multi-Select Products
+        </button>
+      </div>
+
+      <!-- Grid table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse">
+          <thead class="bg-slate-50">
+            <tr class="text-left text-xs text-slate-500 uppercase">
+              <th class="p-2">Product</th>
+              <th class="p-2 text-right w-24">Qty</th>
+              <th class="p-2 text-right w-28">Cost</th>
+              <th class="p-2 w-32">Rack / Bin</th>
+              <th class="p-2 text-center w-24">Status</th>
+              <th class="p-2 text-right w-24"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.key) {
+              <tr class="border-t">
+                <td class="p-2">
+                  <div class="font-semibold text-slate-800">{{ r.product.name }}</div>
+                  <div class="text-xs text-slate-500">SKU: {{ r.product.sku || 'N/A' }}</div>
+                </td>
+                <td class="p-2 text-right">
+                  <input type="number" min="0" [ngModel]="r.qty" (ngModelChange)="patchRow(r.key, { qty: +$event || 0 })" class="w-full border rounded px-2 py-1 text-right" />
+                </td>
+                <td class="p-2 text-right">
+                  <input type="number" min="0" step="0.01" [ngModel]="r.cost" (ngModelChange)="patchRow(r.key, { cost: +$event || 0 })" class="w-full border rounded px-2 py-1 text-right" />
+                </td>
+                <td class="p-2">
+                  <input type="text" [ngModel]="r.rack" (ngModelChange)="patchRow(r.key, { rack: $event })" class="w-full border rounded px-2 py-1" />
+                </td>
+                <td class="p-2 text-center">
+                  @if (r.saving) { <i class="pi pi-spin pi-spinner text-slate-400"></i> }
+                  @else if (r.saved) { <span class="text-green-600 text-xs font-semibold"><i class="pi pi-check"></i> Saved</span> }
+                  @else { <span class="text-slate-400 text-xs">Draft</span> }
+                </td>
+                <td class="p-2 text-right whitespace-nowrap">
+                  <button type="button" (click)="saveRow(r)" [disabled]="r.saving" class="px-2 py-1 mr-1 bg-green-600 text-white rounded text-xs font-semibold hover:bg-green-700 disabled:opacity-50">Save</button>
+                  <button type="button" (click)="removeRow(r.key)" class="px-2 py-1 text-red-600 rounded text-xs font-semibold hover:bg-red-50"><i class="pi pi-trash"></i></button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="p-6 text-center text-slate-400">No products in the grid. Search or use multi-select to add products.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Bulk actions -->
+      <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t">
+        <button type="button" (click)="saveAll()" [disabled]="bulkSaving() || rows().length === 0" class="px-3 py-2 bg-slate-900 text-white rounded-lg text-sm font-semibold hover:bg-slate-800 disabled:opacity-50">
+          @if (bulkSaving()) { <i class="pi pi-spin pi-spinner mr-1"></i> } Save All ({{ rows().length }})
+        </button>
+        <button type="button" (click)="applyRackToAll()" class="px-3 py-2 border rounded-lg text-sm text-slate-600 hover:bg-slate-50">Apply Rack to All</button>
+        <button type="button" (click)="downloadTemplate()" class="px-3 py-2 border rounded-lg text-sm text-slate-600 hover:bg-slate-50"><i class="pi pi-download mr-1"></i> CSV Template</button>
+        <label class="px-3 py-2 border rounded-lg text-sm text-slate-600 hover:bg-slate-50 cursor-pointer">
+          <i class="pi pi-upload mr-1"></i> Import CSV
+          <input type="file" accept=".csv" class="hidden" (change)="importCsv($event)" />
+        </label>
+        <span class="ml-auto text-sm text-slate-500">
+          Units: <strong>{{ totalGridUnits() | number:'1.0-0' }}</strong> ·
+          Value: <strong>{{ tenantSettings.currencySymbol() }} {{ totalGridValue() | number:'1.2-2' }}</strong>
+        </span>
+        <button type="button" (click)="confirmClear.set(true)" class="px-3 py-2 text-red-600 rounded-lg text-sm font-semibold hover:bg-red-50"><i class="pi pi-trash mr-1"></i> Clear All</button>
+      </div>
+    </div>
+  } @else {
+    <!-- ===== Records ===== -->
+    <div class="bg-white border rounded-xl p-4">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <input type="text" [ngModel]="recSearch()" (ngModelChange)="recSearch.set($event)" class="flex-1 min-w-[200px] border rounded-lg px-3 py-2 text-sm" placeholder="Search by name / SKU / barcode…" />
+        <select [ngModel]="recWarehouse()" (ngModelChange)="recWarehouse.set($event)" class="border rounded-lg px-2 py-2 text-sm">
+          <option value="">All Warehouses</option>
+          @for (w of warehouses(); track w) { <option [value]="w">{{ w }}</option> }
+        </select>
+        <button type="button" (click)="exportCsv()" class="px-3 py-2 bg-slate-900 text-white rounded-lg text-sm font-semibold hover:bg-slate-800"><i class="pi pi-download mr-1"></i> Export CSV</button>
+      </div>
+
+      @if (loadingEntries()) {
+        <p class="text-center text-slate-400 py-6"><i class="pi pi-spin pi-spinner mr-1"></i> Loading records…</p>
+      } @else if (entriesError()) {
+        <p class="text-center text-red-600 py-6">{{ entriesError() }}</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse">
+            <thead class="bg-slate-50">
+              <tr class="text-left text-xs text-slate-500 uppercase">
+                <th class="p-2 cursor-pointer" (click)="sortBy('name')">Product {{ sortIndicator('name') }}</th>
+                <th class="p-2 cursor-pointer" (click)="sortBy('sku')">SKU {{ sortIndicator('sku') }}</th>
+                <th class="p-2 cursor-pointer" (click)="sortBy('warehouse')">Warehouse {{ sortIndicator('warehouse') }}</th>
+                <th class="p-2">Rack / Bin</th>
+                <th class="p-2">Opening Date</th>
+                <th class="p-2 text-right cursor-pointer" (click)="sortBy('qty')">Qty {{ sortIndicator('qty') }}</th>
+                <th class="p-2 text-right cursor-pointer" (click)="sortBy('cost')">Cost {{ sortIndicator('cost') }}</th>
+                <th class="p-2 text-right w-24">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of filteredEntries(); track e.openingStockId) {
+                <tr class="border-t">
+                  <td class="p-2 font-semibold text-slate-800">{{ e.productName }}</td>
+                  <td class="p-2 text-slate-500">{{ e.sku || '—' }}</td>
+                  <td class="p-2">{{ e.warehouseId || '—' }}</td>
+                  <td class="p-2">{{ e.locationBin || '—' }}</td>
+                  <td class="p-2">{{ e.openingDate || '—' }}</td>
+                  <td class="p-2 text-right">{{ e.quantity }}</td>
+                  <td class="p-2 text-right">{{ tenantSettings.currencySymbol() }} {{ num(e.costPrice) | number:'1.2-2' }}</td>
+                  <td class="p-2 text-right whitespace-nowrap">
+                    <button type="button" (click)="openEdit(e)" class="px-2 py-1 mr-1 text-blue-600 rounded text-xs font-semibold hover:bg-blue-50"><i class="pi pi-pencil"></i></button>
+                    <button type="button" (click)="deleting.set(e)" class="px-2 py-1 text-red-600 rounded text-xs font-semibold hover:bg-red-50"><i class="pi pi-trash"></i></button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8" class="p-6 text-center text-slate-400">No opening stock records found.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Clear confirm -->
+  @if (confirmClear()) {
+    <div class="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4" (click)="confirmClear.set(false)">
+      <div class="bg-white rounded-xl p-5 max-w-sm w-full" (click)="$event.stopPropagation()">
+        <h3 class="text-lg font-bold m-0 mb-2">Clear grid?</h3>
+        <p class="text-sm text-slate-500 m-0 mb-4">Remove all unsaved rows from the grid?</p>
+        <div class="flex justify-end gap-2">
+          <button type="button" (click)="confirmClear.set(false)" class="px-3 py-2 border rounded-lg text-sm">Cancel</button>
+          <button type="button" (click)="clearAll()" class="px-3 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold">Clear</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Edit modal -->
+  @if (editing(); as e) {
+    <div class="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4" (click)="editing.set(null)">
+      <div class="bg-white rounded-xl p-5 max-w-md w-full" (click)="$event.stopPropagation()">
+        <h3 class="text-lg font-bold m-0 mb-3">Edit Opening Stock — {{ e.productName }}</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="text-sm text-slate-600">
+            Quantity
+            <input type="number" min="0" [ngModel]="editQty()" (ngModelChange)="editQty.set(+$event || 0)" class="w-full border rounded-lg px-2 py-2 mt-1" />
+          </label>
+          <label class="text-sm text-slate-600">
+            Cost Price
+            <input type="number" min="0" step="0.01" [ngModel]="editCost()" (ngModelChange)="editCost.set($event)" class="w-full border rounded-lg px-2 py-2 mt-1" />
+          </label>
+          <label class="text-sm text-slate-600">
+            Warehouse
+            <select [ngModel]="editWarehouse()" (ngModelChange)="editWarehouse.set($event)" class="w-full border rounded-lg px-2 py-2 mt-1">
+              @for (w of warehouses(); track w) { <option [value]="w">{{ w }}</option> }
+            </select>
+          </label>
+          <label class="text-sm text-slate-600">
+            Rack / Bin
+            <input type="text" [ngModel]="editBin()" (ngModelChange)="editBin.set($event)" class="w-full border rounded-lg px-2 py-2 mt-1" />
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 mt-4">
+          <button type="button" (click)="editing.set(null)" class="px-3 py-2 border rounded-lg text-sm">Cancel</button>
+          <button type="button" (click)="saveEdit()" [disabled]="busy()" class="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold disabled:opacity-50">
+            @if (busy()) { <i class="pi pi-spin pi-spinner mr-1"></i> } Save
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Delete confirm -->
+  @if (deleting(); as d) {
+    <div class="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4" (click)="deleting.set(null)">
+      <div class="bg-white rounded-xl p-5 max-w-sm w-full" (click)="$event.stopPropagation()">
+        <h3 class="text-lg font-bold m-0 mb-2">Delete record?</h3>
+        <p class="text-sm text-slate-500 m-0 mb-4">Delete opening stock for <strong>{{ d.productName }}</strong> ({{ d.quantity }} units)?</p>
+        <div class="flex justify-end gap-2">
+          <button type="button" (click)="deleting.set(null)" class="px-3 py-2 border rounded-lg text-sm">Cancel</button>
+          <button type="button" (click)="confirmDelete(d)" [disabled]="busy()" class="px-3 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold disabled:opacity-50">Delete</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Multi-select picker -->
+  @if (pickerOpen()) {
+    <div class="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4" (click)="pickerOpen.set(false)">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden" (click)="$event.stopPropagation()">
+        <!-- Header -->
+        <div class="flex items-center justify-between px-5 py-4 border-b">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800 m-0">Select Products</h3>
+            <p class="text-xs text-slate-500 m-0">Pick products to add to the opening stock grid</p>
+          </div>
+          <button type="button" (click)="pickerOpen.set(false)" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="px-5 py-3 border-b bg-slate-50 flex flex-wrap items-center gap-3">
+          <div class="relative flex-1 min-w-[220px]">
+            <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text" [ngModel]="pickerSearch()" (ngModelChange)="pickerSearch.set($event)" class="w-full border rounded-lg pl-9 pr-3 py-2 text-sm bg-white" placeholder="Search by name, SKU or barcode…" />
+          </div>
+
+          <div class="flex bg-slate-100 rounded-lg p-1">
+            <button type="button" (click)="pickerView.set('card')" class="px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1" [class.bg-white]="pickerView() === 'card'" [class.shadow]="pickerView() === 'card'" [class.text-slate-800]="pickerView() === 'card'" [class.text-slate-500]="pickerView() !== 'card'">
+              <i class="pi pi-th-large"></i> Cards
+            </button>
+            <button type="button" (click)="pickerView.set('list')" class="px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1" [class.bg-white]="pickerView() === 'list'" [class.shadow]="pickerView() === 'list'" [class.text-slate-800]="pickerView() === 'list'" [class.text-slate-500]="pickerView() !== 'list'">
+              <i class="pi pi-list"></i> List
+            </button>
+          </div>
+
+          <select [ngModel]="pickerFilter()" (ngModelChange)="pickerFilter.set($event)" class="border rounded-lg px-2 py-2 text-sm bg-white text-slate-600">
+            <option value="all">All Products</option>
+            <option value="inStock">In Stock</option>
+            <option value="outOfStock">Out of Stock</option>
+          </select>
+
+          <button type="button" (click)="toggleSelectAll()" class="text-xs font-semibold text-blue-600 hover:underline">
+            {{ allFilteredSelected() ? 'Clear selection' : 'Select all' }}
+          </button>
+        </div>
+
+        <!-- Body -->
+        <div class="overflow-y-auto flex-1 p-4">
+          @if (pickerView() === 'card') {
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              @for (p of pickerFiltered(); track p.id) {
+                <div class="relative border rounded-xl p-3 cursor-pointer transition-colors" [class.border-blue-500]="pickerSelected().has(p.id)" [class.bg-blue-50]="pickerSelected().has(p.id)" [class.border-slate-200]="!pickerSelected().has(p.id)" (click)="togglePick(p.id, !pickerSelected().has(p.id))">
+                  <span class="absolute top-2 right-2 w-5 h-5 rounded border flex items-center justify-center" [class.bg-blue-600]="pickerSelected().has(p.id)" [class.border-slate-300]="!pickerSelected().has(p.id)">
+                    @if (pickerSelected().has(p.id)) { <i class="pi pi-check text-white text-xs"></i> }
+                  </span>
+                  <div class="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center mb-2">
+                    <i class="pi pi-box text-slate-400"></i>
+                  </div>
+                  <div class="font-semibold text-sm text-slate-800 truncate" [title]="p.name">{{ p.name }}</div>
+                  <div class="text-xs text-slate-500 truncate">SKU: {{ p.sku || 'N/A' }}</div>
+                  <div class="mt-1">
+                    @if (num(p.stockQuantity) > 0) {
+                      <span class="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-semibold">In stock · {{ p.stockQuantity }}</span>
+                    } @else {
+                      <span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-semibold">Out of stock</span>
+                    }
+                  </div>
+                </div>
+              } @empty {
+                <div class="col-span-full py-10 text-center text-slate-400">
+                  <i class="pi pi-search text-2xl block mb-2"></i> No products match your search / filter.
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="border rounded-lg divide-y">
+              @for (p of pickerFiltered(); track p.id) {
+                <label class="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-slate-50" [class.bg-blue-50]="pickerSelected().has(p.id)">
+                  <input type="checkbox" [checked]="pickerSelected().has(p.id)" (change)="togglePick(p.id, $any($event.target).checked)" class="w-4 h-4" />
+                  <span class="flex-1 font-semibold text-sm text-slate-800 truncate">{{ p.name }}</span>
+                  <span class="text-xs text-slate-500 w-28 text-right">SKU: {{ p.sku || '—' }}</span>
+                  <span class="text-xs w-24 text-right" [class.text-green-600]="num(p.stockQuantity) > 0" [class.text-red-600]="num(p.stockQuantity) <= 0">{{ num(p.stockQuantity) > 0 ? p.stockQuantity + ' in stock' : 'Out' }}</span>
+                </label>
+              } @empty {
+                <div class="py-10 text-center text-slate-400">No products match your search / filter.</div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between px-5 py-3 border-t bg-slate-50">
+          <span class="text-sm text-slate-600"><strong class="text-blue-600">{{ pickerSelected().size }}</strong> selected</span>
+          <div class="flex gap-2">
+            <button type="button" (click)="pickerOpen.set(false)" class="px-4 py-2 border rounded-lg text-sm text-slate-600 hover:bg-slate-100">Cancel</button>
+            <button type="button" (click)="addPicked()" [disabled]="pickerSelected().size === 0" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 disabled:opacity-50">
+              <i class="pi pi-plus mr-1"></i> Add Selected ({{ pickerSelected().size }})
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

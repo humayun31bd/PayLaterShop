@@ -1,0 +1,112 @@
+<div class="settings-panel">
+  <div class="panel-toolbar">
+    <div>
+      <h1 class="page-title">Company Divisions &amp; Regions</h1>
+      <p class="page-subtitle">Organisation hierarchy: Division → Region → Branch. Used for branch-wise and region-wise reports.</p>
+    </div>
+    <div class="toolbar-actions">
+      <input class="search-field" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Search..." />
+      @if (tab() === 'division') { <button type="button" class="btn-primary" (click)="open('division')"><i class="pi pi-plus"></i> Add Division</button> }
+      @if (tab() === 'region') { <button type="button" class="btn-primary" [disabled]="!divisions().length" (click)="open('region')"><i class="pi pi-plus"></i> Add Region</button> }
+    </div>
+  </div>
+
+  <div class="toolbar-actions" style="margin-bottom: 12px">
+    <button type="button" [class]="tab() === 'division' ? 'btn-primary' : 'btn-cancel'" (click)="tab.set('division')">Divisions ({{ divisions().length }})</button>
+    <button type="button" [class]="tab() === 'region' ? 'btn-primary' : 'btn-cancel'" (click)="tab.set('region')">Regions ({{ regions().length }})</button>
+    <button type="button" [class]="tab() === 'branch' ? 'btn-primary' : 'btn-cancel'" (click)="tab.set('branch')">Branch Mapping ({{ branches().length }}@if (unassigned()) {, {{ unassigned() }} unassigned})</button>
+  </div>
+
+  @if (bannerError()) { <div class="alert error">{{ bannerError() }}</div> }
+  @if (bannerSuccess()) { <div class="alert success">{{ bannerSuccess() }}</div> }
+
+  @if (isLoading()) {
+    <div class="loading-banner"><i class="pi pi-spin pi-spinner"></i> Loading...</div>
+  } @else {
+    <section class="table-card">
+      <div class="table-wrap">
+        @if (tab() === 'division') {
+          <table>
+            <thead><tr><th>Code</th><th>Division Name</th><th>Head</th><th>Address</th><th>Regions</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              @for (d of fDivisions(); track d.id) {
+                <tr>
+                  <td>{{ d.code || '-' }}</td><td><strong>{{ d.name }}</strong></td><td>{{ d.head_name || '-' }}</td><td>{{ d.address || '-' }}</td>
+                  <td>{{ d.region_count }}</td><td>{{ d.is_active ? 'Active' : 'Inactive' }}</td>
+                  <td class="row-actions">
+                    <button type="button" class="icon-btn" (click)="open('division', d)" aria-label="Edit"><i class="pi pi-pencil"></i></button>
+                    <button type="button" class="icon-btn danger" (click)="remove('division', d)" aria-label="Delete"><i class="pi pi-trash"></i></button>
+                  </td>
+                </tr>
+              } @empty { <tr><td colspan="7" class="empty">No divisions yet. Add one, e.g. "Dhaka Division".</td></tr> }
+            </tbody>
+          </table>
+        }
+        @if (tab() === 'region') {
+          <div style="padding: 10px 12px">
+            <select [ngModel]="divisionFilter()" (ngModelChange)="divisionFilter.set($event)" aria-label="Filter by division">
+              <option value="">All divisions</option>
+              @for (d of divisions(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+            </select>
+          </div>
+          <table>
+            <thead><tr><th>Code</th><th>Region Name</th><th>Division</th><th>Head</th><th>Address</th><th>Branches</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              @for (r of fRegions(); track r.id) {
+                <tr>
+                  <td>{{ r.code || '-' }}</td><td><strong>{{ r.name }}</strong></td><td>{{ r.division_name }}</td><td>{{ r.head_name || '-' }}</td>
+                  <td>{{ r.address || '-' }}</td><td>{{ r.branch_count }}</td><td>{{ r.is_active ? 'Active' : 'Inactive' }}</td>
+                  <td class="row-actions">
+                    <button type="button" class="icon-btn" (click)="open('region', r)" aria-label="Edit"><i class="pi pi-pencil"></i></button>
+                    <button type="button" class="icon-btn danger" (click)="remove('region', r)" aria-label="Delete"><i class="pi pi-trash"></i></button>
+                  </td>
+                </tr>
+              } @empty { <tr><td colspan="8" class="empty">{{ divisions().length ? 'No regions yet.' : 'Add a division first.' }}</td></tr> }
+            </tbody>
+          </table>
+        }
+        @if (tab() === 'branch') {
+          <table>
+            <thead><tr><th>Branch</th><th>Address</th><th>Division</th><th>Region</th></tr></thead>
+            <tbody>
+              @for (b of fBranches(); track b.id) {
+                <tr>
+                  <td><strong>{{ b.name }}</strong></td><td>{{ b.address || '-' }}</td><td>{{ b.division_name || '-' }}</td>
+                  <td>
+                    <select [ngModel]="b.region_id || ''" (ngModelChange)="assign(b, $event)" [attr.aria-label]="'Region for ' + b.name">
+                      <option value="">- Not assigned -</option>
+                      @for (r of regions(); track r.id) { <option [value]="r.id">{{ r.division_name }} / {{ r.name }}</option> }
+                    </select>
+                  </td>
+                </tr>
+              } @empty { <tr><td colspan="4" class="empty">No branches. Add them in Manage Branches.</td></tr> }
+            </tbody>
+          </table>
+        }
+      </div>
+    </section>
+  }
+</div>
+
+@if (dialog(); as kind) {
+  <div class="dialog-backdrop" (click)="dialog.set(null)">
+    <div class="dialog" (click)="$event.stopPropagation()">
+      <h2>{{ form.id ? 'Edit' : 'Add' }} {{ kind === 'division' ? 'Division' : 'Region' }}</h2>
+      <div class="dialog-body">
+        @if (kind === 'region') {
+          <div class="form-group"><label for="o-div">Division</label>
+            <select id="o-div" [(ngModel)]="form.divisionId">@for (d of divisions(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></div>
+        }
+        <div class="form-group"><label for="o-name">{{ kind === 'division' ? 'Division' : 'Region' }} Name</label><input id="o-name" [(ngModel)]="form.name" /></div>
+        <div class="form-group"><label for="o-code">Code</label><input id="o-code" [(ngModel)]="form.code" maxlength="20" /></div>
+        <div class="form-group"><label for="o-head">Head / Manager</label><input id="o-head" [(ngModel)]="form.headName" /></div>
+        <div class="form-group"><label for="o-addr">Office Address</label><input id="o-addr" [(ngModel)]="form.address" /></div>
+        <div class="form-group"><label><input type="checkbox" [(ngModel)]="form.isActive" /> Active</label></div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-cancel" (click)="dialog.set(null)">Cancel</button>
+        <button type="button" class="btn-primary" (click)="save()">Save</button>
+      </div>
+    </div>
+  </div>
+}

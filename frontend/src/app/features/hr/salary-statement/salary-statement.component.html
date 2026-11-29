@@ -1,0 +1,130 @@
+<div class="ss">
+  <header class="head no-print">
+    <div>
+      <h1>{{ view === 'payslip' ? 'Salary Payslip' : 'Salary Statement' }} <app-help-link [topic]="view === 'payslip' ? 'salary-payslip' : 'salary-statement'" /></h1>
+      <p class="sub">Grouped by Company Division, Region and Branch. Amounts from each employee's pay scale. Working days and absent deductions come from attendance.</p>
+    </div>
+  </header>
+
+  <section class="card filters no-print">
+    <div class="fg"><label for="s-y">Year</label>
+      <select id="s-y" [ngModel]="year()" (ngModelChange)="year.set(+$event); load()">@for (y of years; track y) { <option [ngValue]="y">{{ y }}</option> }</select></div>
+    <div class="fg"><label for="s-m">Month</label>
+      <select id="s-m" [ngModel]="month()" (ngModelChange)="month.set(+$event); load()">@for (m of months; track $index) { <option [ngValue]="$index + 1">{{ m }}</option> }</select></div>
+    <div class="fg"><label for="s-d">Company Division</label>
+      <select id="s-d" [ngModel]="divisionId()" (ngModelChange)="setDivision($event)"><option value="">All divisions</option>
+        @for (d of org()?.divisions ?? []; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></div>
+    <div class="fg"><label for="s-r">Region</label>
+      <select id="s-r" [ngModel]="regionId()" (ngModelChange)="setRegion($event)"><option value="">All regions</option>
+        @for (r of regions(); track r.id) { <option [value]="r.id">{{ r.name }}</option> }</select></div>
+    <div class="fg"><label for="s-b">Branch</label>
+      <select id="s-b" [ngModel]="branchId()" (ngModelChange)="branchId.set($event); load()"><option value="">All branches</option>
+        @for (b of branches(); track b.id) { <option [value]="b.id">{{ b.name }}</option> }</select></div>
+    @if (view === 'payslip') {
+      <div class="fg wide"><label for="s-e">Employee</label>
+        <select id="s-e" [ngModel]="employeeId()" (ngModelChange)="employeeId.set($event)">
+          @for (l of lines(); track l.employeeId) { <option [value]="l.employeeId">{{ l.code }} · {{ l.name }} · {{ l.branch }}</option> }</select></div>
+    }
+    <div class="actions">
+      @if (view === 'statement') {
+        <button type="button" class="btn ghost" [disabled]="!lines().length" (click)="printSheet()"><i class="pi pi-print"></i> Print</button>
+        <button type="button" class="btn ghost" [disabled]="!lines().length" (click)="excel()"><i class="pi pi-file-excel"></i> Excel</button>
+        <button type="button" class="btn ghost" [disabled]="!lines().length" (click)="pdf()"><i class="pi pi-file-pdf"></i> PDF</button>
+      } @else {
+        <button type="button" class="btn ghost" [disabled]="!slip()" (click)="print()"><i class="pi pi-print"></i> Print</button>
+        <button type="button" class="btn ghost" [disabled]="!slip()" (click)="slipExcel()"><i class="pi pi-file-excel"></i> Excel</button>
+        <button type="button" class="btn ghost" [disabled]="!slip()" (click)="slipPdf()"><i class="pi pi-file-pdf"></i> PDF</button>
+        <button type="button" class="btn" [disabled]="!lines().length" (click)="slipPdf(true)"><i class="pi pi-copy"></i> All payslips PDF ({{ lines().length }})</button>
+      }
+    </div>
+  </section>
+
+  @if (error()) { <div class="alert bad no-print">{{ error() }}</div> }
+  @if (loading()) { <p class="hint">Loading…</p> }
+
+  @if (data(); as d) {
+    @if (view === 'statement') {
+      <section class="card sheet">
+        <h2>Salary Statement · {{ title() }}</h2>
+        <div class="tw"><table>
+          <thead>
+            <tr>
+              <th rowspan="2">SL#</th><th rowspan="2">Code</th><th rowspan="2">Employee Name</th><th rowspan="2">Department</th><th rowspan="2">Grade</th>
+              <th rowspan="2">Designation</th><th rowspan="2">Join Date</th><th rowspan="2" class="r">Working Days</th>
+              <th [attr.colspan]="eCols().length" class="grp earn">Earnings</th><th rowspan="2" class="r">Gross Salary</th>
+              <th [attr.colspan]="dCols().length" class="grp ded">Deductions</th>
+              <th rowspan="2" class="r">Total Deductions</th><th rowspan="2" class="r">Net Pay</th><th rowspan="2" class="sig">Signature</th>
+            </tr>
+            <tr>
+              @for (c of eCols(); track c.key) { <th class="r sm">{{ c.label }}</th> }
+              @for (c of dCols(); track c.key) { <th class="r sm">{{ c.label }}</th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (g of d.groups; track $index) {
+              <tr class="band"><td [attr.colspan]="12 + eCols().length + dCols().length">
+                Company Division: <b>{{ g.division }}</b> &nbsp;|&nbsp; Region: <b>{{ g.region }}</b> &nbsp;|&nbsp; Branch: <b>{{ g.branch }}</b></td></tr>
+              @for (l of g.lines; track l.employeeId) {
+                <tr class="emp">
+                  <td>{{ l.sl }}</td><td>{{ l.code }}</td><td class="nm">{{ l.name }}</td><td>{{ l.department }}</td><td>{{ l.grade }}</td>
+                  <td>{{ l.designation }}</td><td class="nw">{{ l.joinDate }}</td>
+                  <td class="r">{{ l.workingDays }}@if (l.absentDays) { <small class="abs">({{ l.absentDays }}A)</small> }</td>
+                  @for (c of eCols(); track c.key) { <td class="r">{{ l.earnings[c.key] | number:'1.2-2' }}</td> }
+                  <td class="r b">{{ l.gross | number:'1.2-2' }}</td>
+                  @for (c of dCols(); track c.key) { <td class="r">{{ l.deductions[c.key] | number:'1.2-2' }}</td> }
+                  <td class="r b">{{ l.totalDeductions | number:'1.2-2' }}</td><td class="r b net">{{ l.net | number:'1.2-2' }}</td><td class="sig"></td>
+                </tr>
+              }
+              <tr class="sub-total">
+                <td colspan="8">{{ g.branch }} total ({{ g.total.count }})</td>
+                @for (c of eCols(); track c.key) { <td class="r">{{ g.total.earnings[c.key] | number:'1.2-2' }}</td> }
+                <td class="r">{{ g.total.gross | number:'1.2-2' }}</td>
+                @for (c of dCols(); track c.key) { <td class="r">{{ g.total.deductions[c.key] | number:'1.2-2' }}</td> }
+                <td class="r">{{ g.total.totalDeductions | number:'1.2-2' }}</td><td class="r">{{ g.total.net | number:'1.2-2' }}</td><td></td>
+              </tr>
+            } @empty { <tr><td [attr.colspan]="12 + eCols().length + dCols().length" class="empty">No active employees for this selection.</td></tr> }
+          </tbody>
+          @if (d.groups.length) {
+            <tfoot><tr>
+              <td colspan="8">Grand total ({{ d.grandTotal.count }} employees)</td>
+              @for (c of eCols(); track c.key) { <td class="r">{{ d.grandTotal.earnings[c.key] | number:'1.2-2' }}</td> }
+              <td class="r">{{ d.grandTotal.gross | number:'1.2-2' }}</td>
+              @for (c of dCols(); track c.key) { <td class="r">{{ d.grandTotal.deductions[c.key] | number:'1.2-2' }}</td> }
+              <td class="r">{{ d.grandTotal.totalDeductions | number:'1.2-2' }}</td><td class="r">{{ d.grandTotal.net | number:'1.2-2' }}</td><td></td>
+            </tr></tfoot>
+          }
+        </table></div>
+        <div class="inwords"><b>Grand Total Net Payable: {{ d.grandTotal.net | number:'1.2-2' }}</b><br />In words: {{ inWords(d.grandTotal.net) }}</div>
+        <div class="sheet-signs"><span>Prepared by</span><span>Checked by</span><span>Approved by</span></div>
+      </section>
+    } @else {
+      @if (slip(); as l) {
+        <article class="slip">
+          <div class="slip-head"><h2>Salary Payslip</h2><span>For the month of {{ title() }}</span></div>
+          <dl class="meta">
+            <dt>Employee</dt><dd>{{ l.name }}</dd><dt>Code</dt><dd>{{ l.code }}</dd>
+            <dt>Company Division</dt><dd>{{ l.division }}</dd><dt>Region</dt><dd>{{ l.region }}</dd>
+            <dt>Branch</dt><dd>{{ l.branch }}</dd><dt>Department</dt><dd>{{ l.department }}</dd>
+            <dt>Designation</dt><dd>{{ l.designation }}</dd><dt>Grade</dt><dd>{{ l.grade }}</dd>
+            <dt>Join Date</dt><dd>{{ l.joinDate }}</dd><dt>Working Days</dt><dd>{{ l.workingDays }} / {{ d.daysInMonth }}@if (l.absentDays) { (absent {{ l.absentDays }}) }</dd>
+          </dl>
+          <div class="two">
+            <table>
+              <thead><tr><th>Earnings</th><th class="r">Amount</th></tr></thead>
+              <tbody>@for (c of eCols(); track c.key) { <tr><td>{{ c.label }}</td><td class="r">{{ l.earnings[c.key] | number:'1.2-2' }}</td></tr> }</tbody>
+              <tfoot><tr><td>Gross Salary</td><td class="r">{{ l.gross | number:'1.2-2' }}</td></tr></tfoot>
+            </table>
+            <table>
+              <thead><tr><th>Deductions</th><th class="r">Amount</th></tr></thead>
+              <tbody>@for (c of dCols(); track c.key) { <tr><td>{{ c.label }}</td><td class="r">{{ l.deductions[c.key] | number:'1.2-2' }}</td></tr> }</tbody>
+              <tfoot><tr><td>Total Deductions</td><td class="r">{{ l.totalDeductions | number:'1.2-2' }}</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="netpay"><span>Net Pay</span><b>{{ l.net | number:'1.2-2' }}</b></div>
+          <p class="inwords">In words: {{ inWords(l.net) }}</p>
+          <div class="signs"><span>Prepared by</span><span>Approved by</span><span>Employee Signature</span></div>
+        </article>
+      } @else if (!loading()) { <p class="hint">No employee for this selection.</p> }
+    }
+  }
+</div>

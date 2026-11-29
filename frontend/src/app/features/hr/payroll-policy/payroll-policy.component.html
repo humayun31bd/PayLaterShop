@@ -1,0 +1,254 @@
+<div class="policy-container">
+  <div class="page-header">
+    <div class="header-titles">
+      <h1 class="page-title">Pay Grades &amp; Pay Scales <app-help-link topic="pay-scale" /></h1>
+      <p class="page-subtitle">Each grade has pay scales. A scale sets the basic salary plus selected allowances and deductions (fixed amount or % of basic / gross). Employees get their salary from the scale they are assigned to.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-secondary" (click)="openGrade()">
+        <i class="pi pi-plus"></i><span>New Pay Grade</span>
+      </button>
+      <button type="button" class="btn-primary" (click)="openScale()" [disabled]="!grades().length">
+        <i class="pi pi-plus"></i><span>New Pay Scale</span>
+      </button>
+    </div>
+  </div>
+
+  @if (bannerError()) { <div class="pp-alert error" role="alert">{{ bannerError() }}</div> }
+  @if (bannerSuccess()) { <div class="pp-alert success" role="status">{{ bannerSuccess() }}</div> }
+
+  <div class="tab-nav" role="tablist">
+    <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'SCALES'" [attr.aria-selected]="activeTab() === 'SCALES'" (click)="activeTab.set('SCALES')">
+      <i class="pi pi-sliders-h"></i><span>Pay Scales ({{ scales().length }})</span>
+    </button>
+    <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'GRADES'" [attr.aria-selected]="activeTab() === 'GRADES'" (click)="activeTab.set('GRADES')">
+      <i class="pi pi-id-card"></i><span>Pay Grades ({{ grades().length }})</span>
+    </button>
+  </div>
+
+  <div class="toolbar-card">
+    <div class="toolbar-left">
+      <div class="search-box">
+        <i class="pi pi-search search-icon"></i>
+        <input type="text" aria-label="Search" placeholder="Search grade or scale..." [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" />
+      </div>
+      @if (activeTab() === 'SCALES') {
+        <div class="filter-dropdown">
+          <label for="pp-grade-filter">Grade:</label>
+          <select id="pp-grade-filter" [ngModel]="gradeFilter()" (ngModelChange)="gradeFilter.set($event)">
+            <option value="ALL">All Grades</option>
+            @for (g of grades(); track g.id) { <option [value]="g.id">{{ g.gradeCode }} - {{ g.gradeName }}</option> }
+          </select>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (isLoading()) {
+    <p class="pp-muted"><i class="pi pi-spin pi-spinner"></i> Loading pay structure...</p>
+  } @else if (!grades().length) {
+    <div class="panel-card pp-empty">
+      <i class="pi pi-id-card"></i>
+      <h3>No pay grades yet</h3>
+      <p>Start by creating a grade (e.g. Grade 1), then add pay scales with allowances and deductions.</p>
+      <button type="button" class="btn-primary" (click)="openGrade()"><i class="pi pi-plus"></i> Create Pay Grade</button>
+    </div>
+  } @else if (activeTab() === 'GRADES') {
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Code</th><th>Grade</th><th>Basic Salary Range ({{ currency() }})</th><th>Scales</th><th>Status</th><th class="pp-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (g of filteredGrades(); track g.id) {
+            <tr>
+              <td><span class="grade-code-badge">{{ g.gradeCode }}</span></td>
+              <td><strong>{{ g.gradeName }}</strong>@if (g.description) {<div class="pp-muted">{{ g.description }}</div>}</td>
+              <td>{{ g.minSalary | number:'1.0-2' }} - {{ g.maxSalary ? (g.maxSalary | number:'1.0-2') : 'no limit' }}</td>
+              <td>{{ scaleCountByGrade().get(g.id) ?? 0 }}</td>
+              <td><span class="pp-status" [class.off]="g.isActive === false">{{ g.isActive === false ? 'Inactive' : 'Active' }}</span></td>
+              <td class="pp-right">
+                <button type="button" class="pp-icon" (click)="openScale(undefined, g.id)" [attr.aria-label]="'Add scale to ' + g.gradeCode" title="Add scale"><i class="pi pi-plus"></i></button>
+                <button type="button" class="pp-icon" (click)="openGrade(g)" [attr.aria-label]="'Edit ' + g.gradeCode" title="Edit"><i class="pi pi-pencil"></i></button>
+                <button type="button" class="pp-icon danger" (click)="deleteGrade(g)" [attr.aria-label]="'Delete ' + g.gradeCode" title="Delete"><i class="pi pi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    @for (grp of scaleGroups(); track grp.grade.id) {
+      <section class="grade-scale-section">
+        <div class="section-banner">
+          <span class="grade-badge">{{ grp.grade.gradeCode }}</span>
+          <span class="steps-count">{{ grp.grade.gradeName }} &middot; {{ grp.scales.length }} scale(s)@if (grp.grade.isActive === false) { &middot; Inactive }</span>
+          <button type="button" class="btn-secondary pp-small" (click)="openScale(undefined, grp.grade.id)"><i class="pi pi-plus"></i> Add Scale</button>
+        </div>
+        <div class="steps-grid">
+          @for (s of grp.scales; track s.id) {
+            <article class="step-card" [class.pp-inactive]="s.isActive === false">
+              <div class="step-card-head">
+                <span class="step-name">{{ s.scaleName }}</span>
+                <span class="pp-status" [class.off]="s.isActive === false">{{ s.isActive === false ? 'Inactive' : 'Active' }}</span>
+              </div>
+              <div class="step-card-body">
+                <div class="metric-row"><span>Basic</span><span class="font-bold">{{ currency() }} {{ s.basicSalary | number:'1.0-2' }}</span></div>
+                @for (a of s.breakdown?.allowances ?? []; track $index) {
+                  <div class="metric-row pp-allow"><span>+ {{ a.name }} <small>({{ ruleLabel(a) }})</small></span><span>{{ a.amount | number:'1.0-2' }}</span></div>
+                }
+                <div class="metric-row"><span><strong>Gross</strong></span><span class="font-bold">{{ currency() }} {{ s.breakdown?.gross | number:'1.0-2' }}</span></div>
+                @for (d of s.breakdown?.deductions ?? []; track $index) {
+                  <div class="metric-row pp-deduct"><span>- {{ d.name }} <small>({{ ruleLabel(d) }})</small></span><span>{{ d.amount | number:'1.0-2' }}</span></div>
+                }
+                <div class="divider"></div>
+                <div class="total-row"><span>Net Pay</span><span class="total-val">{{ currency() }} {{ s.breakdown?.net | number:'1.0-2' }}</span></div>
+                <div class="pp-card-foot">
+                  <span class="pp-muted">{{ s.employeeCount ?? 0 }} employee(s)</span>
+                  <span>
+                    <button type="button" class="pp-icon" (click)="openScale(s)" [attr.aria-label]="'Edit ' + s.scaleName" title="Edit"><i class="pi pi-pencil"></i></button>
+                    <button type="button" class="pp-icon danger" (click)="deleteScale(s)" [attr.aria-label]="'Delete ' + s.scaleName" title="Delete"><i class="pi pi-trash"></i></button>
+                  </span>
+                </div>
+              </div>
+            </article>
+          } @empty {
+            <p class="pp-muted">No scales in this grade yet.</p>
+          }
+        </div>
+      </section>
+    }
+  }
+
+  <!-- Grade dialog -->
+  @if (gradeDraft(); as g) {
+    <div class="modal-overlay" (click)="gradeDraft.set(null)">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pp-grade-title" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div><h2 class="modal-title" id="pp-grade-title">{{ g.id ? 'Edit' : 'New' }} Pay Grade</h2>
+          <p class="modal-subtitle">Salary range limits the basic salary of the scales in this grade.</p></div>
+          <button type="button" class="close-btn" aria-label="Close" (click)="gradeDraft.set(null)"><i class="pi pi-times"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group"><label for="pg-code">Grade Code <span class="required">*</span></label>
+              <input id="pg-code" type="text" [ngModel]="g.gradeCode" (ngModelChange)="patchGrade({ gradeCode: $event })" placeholder="e.g. GRADE-1" /></div>
+            <div class="form-group"><label for="pg-name">Grade Name <span class="required">*</span></label>
+              <input id="pg-name" type="text" [ngModel]="g.gradeName" (ngModelChange)="patchGrade({ gradeName: $event })" placeholder="e.g. Grade 1 - Officer" /></div>
+            <div class="form-group"><label for="pg-min">Min Basic ({{ currency() }})</label>
+              <input id="pg-min" type="number" min="0" [ngModel]="g.minSalary" (ngModelChange)="patchGrade({ minSalary: +$event })" /></div>
+            <div class="form-group"><label for="pg-max">Max Basic ({{ currency() }}) <small>(0 = no limit)</small></label>
+              <input id="pg-max" type="number" min="0" [ngModel]="g.maxSalary" (ngModelChange)="patchGrade({ maxSalary: +$event })" /></div>
+            <div class="form-group full-width"><label for="pg-desc">Description</label>
+              <input id="pg-desc" type="text" [ngModel]="g.description" (ngModelChange)="patchGrade({ description: $event })" /></div>
+            <label class="pp-check full-width"><input type="checkbox" [ngModel]="g.isActive" (ngModelChange)="patchGrade({ isActive: $event })" /> Active (inactive grades cannot be assigned to employees)</label>
+          </div>
+          @if (dialogError()) { <p class="pp-alert error" role="alert">{{ dialogError() }}</p> }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="gradeDraft.set(null)">Cancel</button>
+          <button type="button" class="btn-submit" [disabled]="isSaving()" (click)="saveGrade()">
+            @if (isSaving()) { <i class="pi pi-spin pi-spinner"></i> } @else { <i class="pi pi-check"></i> } Save Grade
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Scale dialog -->
+  @if (scaleDraft(); as d) {
+    <div class="modal-overlay" (click)="scaleDraft.set(null)">
+      <div class="modal-card pp-wide" role="dialog" aria-modal="true" aria-labelledby="pp-scale-title" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div><h2 class="modal-title" id="pp-scale-title">{{ d.id ? 'Edit' : 'New' }} Pay Scale</h2>
+          <p class="modal-subtitle">Saving an existing scale updates the salary of every employee on it.</p></div>
+          <button type="button" class="close-btn" aria-label="Close" (click)="scaleDraft.set(null)"><i class="pi pi-times"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group"><label for="ps-grade">Pay Grade <span class="required">*</span></label>
+              <select id="ps-grade" [ngModel]="d.gradeId" (ngModelChange)="patchScale({ gradeId: $event })">
+                @for (g of grades(); track g.id) { <option [value]="g.id">{{ g.gradeCode }} - {{ g.gradeName }}</option> }
+              </select>
+              @if (draftGrade(); as dg) { <small class="pp-muted">Basic range: {{ dg.minSalary | number }} - {{ dg.maxSalary ? (dg.maxSalary | number) : 'no limit' }}</small> }
+            </div>
+            <div class="form-group"><label for="ps-name">Scale Name <span class="required">*</span></label>
+              <input id="ps-name" type="text" [ngModel]="d.scaleName" (ngModelChange)="patchScale({ scaleName: $event })" placeholder="e.g. Scale 1" /></div>
+            <div class="form-group"><label for="ps-basic">Basic Salary ({{ currency() }}) <span class="required">*</span></label>
+              <input id="ps-basic" type="number" min="0" [ngModel]="d.basicSalary" (ngModelChange)="patchScale({ basicSalary: +$event })" /></div>
+            <div class="form-group"><label for="ps-inc">Annual Increment %</label>
+              <input id="ps-inc" type="number" min="0" step="0.5" [ngModel]="d.incrementRate" (ngModelChange)="patchScale({ incrementRate: +$event })" /></div>
+          </div>
+
+          @for (kind of kinds; track kind) {
+            <h3 class="pp-h3">{{ kind === 'ALLOWANCE' ? 'Allowances' : 'Deductions' }}</h3>
+            <div class="table-container">
+              <table class="data-table pp-rows">
+                <thead>
+                  <tr><th>{{ kind === 'ALLOWANCE' ? 'Allowance' : 'Deduction' }}</th><th>Type</th><th>Value</th><th>Of</th><th class="pp-right">Amount</th><th>Active</th><th></th></tr>
+                </thead>
+                <tbody>
+                  @for (r of rows(kind); track r.i) {
+                    <tr [class.pp-inactive]="!r.c.active">
+                      <td>
+                        <select [attr.aria-label]="kind + ' type'" [ngModel]="r.c.code" (ngModelChange)="patchRow(r.i, { code: $event })">
+                          @for (o of options()[kind]; track o.code) { <option [value]="o.code">{{ o.name }}</option> }
+                        </select>
+                        @if (r.c.code === 'OTHER') {
+                          <input type="text" class="pp-other" aria-label="Custom name" placeholder="Name" [ngModel]="r.c.name" (ngModelChange)="patchRow(r.i, { name: $event })" />
+                        }
+                      </td>
+                      <td>
+                        <select aria-label="Calculation type" [ngModel]="r.c.calcType" (ngModelChange)="patchRow(r.i, { calcType: $event })">
+                          <option value="FIXED">Fixed amount</option>
+                          <option value="PERCENT">Percentage</option>
+                        </select>
+                      </td>
+                      <td><input type="number" min="0" step="0.01" class="pp-num" aria-label="Value" [ngModel]="r.c.value" (ngModelChange)="patchRow(r.i, { value: +$event })" />{{ r.c.calcType === 'PERCENT' ? ' %' : '' }}</td>
+                      <td>
+                        @if (r.c.calcType === 'PERCENT') {
+                          <select aria-label="Percentage of" [ngModel]="r.c.base" (ngModelChange)="patchRow(r.i, { base: $event })">
+                            <option value="BASIC">Basic salary</option>
+                            <option value="GROSS">Gross salary</option>
+                          </select>
+                        } @else { <span class="pp-muted">-</span> }
+                      </td>
+                      <td class="pp-right">{{ lineAmount(r.i) | number:'1.2-2' }}</td>
+                      <td><input type="checkbox" aria-label="Active" [ngModel]="r.c.active" (ngModelChange)="patchRow(r.i, { active: $event })" /></td>
+                      <td><button type="button" class="pp-icon danger" aria-label="Remove row" (click)="removeRow(r.i)"><i class="pi pi-trash"></i></button></td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="7" class="pp-muted">None</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <button type="button" class="btn-secondary pp-small" (click)="addRow(kind)"><i class="pi pi-plus"></i> Add {{ kind === 'ALLOWANCE' ? 'Allowance' : 'Deduction' }}</button>
+          }
+
+          @if (preview(); as p) {
+            <div class="breakdown-list pp-summary">
+              <div class="breakdown-row"><span>Basic</span><span>{{ p.basic | number:'1.2-2' }}</span></div>
+              <div class="breakdown-row"><span>+ Allowances</span><span>{{ p.totalAllowances | number:'1.2-2' }}</span></div>
+              <div class="breakdown-row"><span><strong>Gross Salary</strong></span><span><strong>{{ p.gross | number:'1.2-2' }}</strong></span></div>
+              <div class="breakdown-row"><span>- Deductions</span><span>{{ p.totalDeductions | number:'1.2-2' }}</span></div>
+              <div class="breakdown-total"><span class="total-title">Net Pay</span><span class="total-amount">{{ currency() }} {{ p.net | number:'1.2-2' }}</span></div>
+            </div>
+            <p class="pp-muted">% of gross on an allowance uses basic + the other allowances. Payroll still adds overtime and subtracts loans and absence on top of this.</p>
+          }
+
+          <label class="pp-check"><input type="checkbox" [ngModel]="d.isActive" (ngModelChange)="patchScale({ isActive: $event })" /> Active (inactive scales cannot be assigned to new employees)</label>
+          @if (dialogError()) { <p class="pp-alert error" role="alert">{{ dialogError() }}</p> }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="scaleDraft.set(null)">Cancel</button>
+          <button type="button" class="btn-submit" [disabled]="isSaving()" (click)="saveScale()">
+            @if (isSaving()) { <i class="pi pi-spin pi-spinner"></i> } @else { <i class="pi pi-check"></i> } Save Scale
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

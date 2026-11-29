@@ -1,0 +1,270 @@
+<div class="bonus">
+  <header class="head no-print">
+    <div>
+      <h1>
+        @switch (view) {
+          @case ('policy') { Bonus Policy }
+          @case ('employees') { Bonus Eligible Employees }
+          @case ('generate') { Generate Bonus }
+          @case ('statements') { Bonus Statements }
+          @case ('payslip') { Bonus Payslip }
+        }
+        <app-help-link [topic]="'bonus-' + (view === 'policy' ? 'policy' : view === 'employees' ? 'employees' : view === 'generate' ? 'generate' : view === 'statements' ? 'statements' : 'payslip')" />
+      </h1>
+      <p class="sub">Festival bonus: Eid-ul-Fitr and Eid-ul-Adha (Muslim), Durga Puja (Hindu), Christmas (Christian), Pohela Boishakh (all employees).</p>
+    </div>
+  </header>
+
+  @if (msg(); as m) { <div class="alert no-print" [class.ok]="m.tone === 'ok'" [class.bad]="m.tone === 'bad'">{{ m.text }} <button type="button" class="x" (click)="msg.set(null)">×</button></div> }
+
+  <!-- ============================ POLICY ============================ -->
+  @if (view === 'policy') {
+    @if (policy(); as p) {
+      <section class="card grid4">
+        <div class="fg"><label for="b-basis">Calculation basis</label>
+          <select id="b-basis" [(ngModel)]="p.basis"><option value="BASIC">Basic salary</option><option value="GROSS">Gross salary</option></select></div>
+        <div class="fg"><label for="b-min">Minimum service (months)</label><input id="b-min" type="number" min="0" [(ngModel)]="p.minServiceMonths"></div>
+        <div class="fg"><label for="b-short">Below minimum service</label>
+          <select id="b-short" [(ngModel)]="p.shortService">
+            <option value="PRORATA">Pro-rata (months / minimum)</option><option value="FULL">Full bonus</option><option value="NONE">No bonus</option>
+          </select></div>
+        <div class="fg"><label for="b-round">Round to nearest (BDT)</label>
+          <select id="b-round" [(ngModel)]="p.roundTo"><option [ngValue]="1">1</option><option [ngValue]="5">5</option><option [ngValue]="10">10</option><option [ngValue]="100">100</option></select></div>
+        <p class="hint span4">Only employees who are active on the payment date receive a bonus. Resigned, terminated or retired staff are excluded. Religion is used only to decide which festival bonus applies.</p>
+      </section>
+
+      <section class="card">
+        <div class="bar"><h2>Bonus events</h2><span class="grow"></span>
+          <button type="button" class="btn ghost" (click)="resetPolicy()">Reset to Bangladesh default</button>
+          <button type="button" class="btn ghost" (click)="addEvent()"><i class="pi pi-plus"></i> Add bonus</button></div>
+        <div class="tw"><table>
+          <thead><tr><th>Active</th><th>Bonus name</th><th>Who receives it</th><th class="r">Rate (% of {{ p.basis === 'GROSS' ? 'gross' : 'basic' }})</th><th>Paid in month</th><th></th></tr></thead>
+          <tbody>
+            @for (ev of p.events; track $index; let i = $index) {
+              <tr>
+                <td><input type="checkbox" [(ngModel)]="ev.active" [attr.aria-label]="'Active ' + ev.name"></td>
+                <td><input [(ngModel)]="ev.name" aria-label="Bonus name"></td>
+                <td class="chips">
+                  <label class="chip"><input type="checkbox" [checked]="ev.religions.includes('ALL')" (change)="toggleRel(ev, 'ALL')"> All</label>
+                  @for (r of religions; track r) { @if (r !== 'NOT_DISCLOSED') {
+                    <label class="chip"><input type="checkbox" [checked]="ev.religions.includes(r)" [disabled]="ev.religions.includes('ALL')" (change)="toggleRel(ev, r)"> {{ relLabel[r] }}</label>
+                  } }
+                </td>
+                <td class="r"><input type="number" class="num" min="1" max="500" [(ngModel)]="ev.ratePct" aria-label="Rate"></td>
+                <td><select [(ngModel)]="ev.month" aria-label="Month">@for (m of months; track $index) { <option [ngValue]="$index + 1">{{ m }}</option> }</select></td>
+                <td><button type="button" class="btn ghost danger" (click)="removeEvent(i)" aria-label="Remove"><i class="pi pi-trash"></i></button></td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+        <p class="hint">Eid dates move about 11 days earlier each year. Update the month for each Eid before generating. Example annual total for a Muslim employee at 100% + 100% + 20% = 2.2 × basic. For a Hindu or Christian employee it is 1.2 × basic.</p>
+        <div class="actions"><button type="button" class="btn" [disabled]="busy()" (click)="savePolicy()"><i class="pi pi-save"></i> Save policy</button></div>
+      </section>
+    } @else { <p>Loading…</p> }
+  }
+
+  <!-- ============================ EMPLOYEES ============================ -->
+  @if (view === 'employees') {
+    @let s = empStats();
+    <section class="kpis">
+      <div class="kpi"><span>Active employees</span><b>{{ s.active }}</b></div>
+      <div class="kpi"><span>Eligible</span><b>{{ s.eligible }}</b></div>
+      <div class="kpi" [class.warn]="s.missing"><span>Religion missing</span><b>{{ s.missing }}</b></div>
+      <div class="kpi" [class.warn]="s.noBranch"><span>No branch</span><b>{{ s.noBranch }}</b></div>
+      <div class="kpi" [class.warn]="s.noSalary"><span>No basic salary</span><b>{{ s.noSalary }}</b></div>
+    </section>
+    <section class="card">
+      <div class="bar">
+        <input class="search" placeholder="Search name, branch, department…" [ngModel]="empFilter()" (ngModelChange)="empFilter.set($event)" aria-label="Search">
+        <span class="grow"></span>
+        <button type="button" class="btn" [disabled]="busy()" (click)="saveEmployees()"><i class="pi pi-save"></i> Save changes</button>
+      </div>
+      <div class="tw"><table>
+        <thead><tr><th>#</th><th>Employee</th><th>Branch</th><th>Department</th><th>Designation</th><th>Joining</th><th>Status</th><th class="r">Basic</th><th>Religion</th><th>Bonus eligible</th></tr></thead>
+        <tbody>
+          @for (e of filteredEmployees(); track e.id; let i = $index) {
+            <tr [class.dim]="e.status !== 'ACTIVE'">
+              <td>{{ i + 1 }}</td><td>{{ e.name }}</td><td>{{ e.branch || '-' }}</td><td>{{ e.department || '-' }}</td><td>{{ e.designation || '-' }}</td>
+              <td>{{ e.joiningDate || '-' }}</td><td>{{ e.status }}</td><td class="r">{{ e.basic | number:'1.2-2' }}</td>
+              <td><select [(ngModel)]="e.religion" (ngModelChange)="touch(e)" [class.missing]="!e.religion" aria-label="Religion">
+                <option [ngValue]="null">- Not set -</option>@for (r of religions; track r) { <option [ngValue]="r">{{ relLabel[r] }}</option> }</select></td>
+              <td><input type="checkbox" [(ngModel)]="e.eligibleFlag" (ngModelChange)="touch(e)" aria-label="Eligible"></td>
+            </tr>
+          } @empty { <tr><td colspan="10" class="empty">No employees.</td></tr> }
+        </tbody>
+      </table></div>
+    </section>
+  }
+
+  <!-- ============================ GENERATE ============================ -->
+  @if (view === 'generate') {
+    <section class="card grid4">
+      <div class="fg"><label for="g-y">Year</label><select id="g-y" [ngModel]="year()" (ngModelChange)="setYear($event)">@for (y of years; track y) { <option [ngValue]="y">{{ y }}</option> }</select></div>
+      <div class="fg"><label for="g-m">Month</label><select id="g-m" [ngModel]="month()" (ngModelChange)="month.set(+$event)">@for (m of months; track $index) { <option [ngValue]="$index + 1">{{ m }}</option> }</select></div>
+      <div class="fg"><label for="g-e">Bonus</label>
+        <select id="g-e" [(ngModel)]="eventCode"><option value="">All bonuses scheduled this month</option>
+          @for (e of policy()?.events ?? []; track e.code) { @if (e.active) { <option [value]="e.code">{{ e.name }} ({{ months[e.month - 1] }})</option> } }</select></div>
+      <div class="fg"><label for="g-d">Payment date</label><input id="g-d" type="date" [(ngModel)]="paymentDate"></div>
+      <p class="hint span4">
+        Scheduled in {{ months[month() - 1] }}:
+        @for (e of scheduled(); track e.code; let last = $last) { <b>{{ e.name }}</b>{{ last ? '' : ', ' }} } @empty { none (choose a bonus above) }.
+        Payment date defaults to the last day of the month.
+      </p>
+      <div class="span4 actions"><button type="button" class="btn" [disabled]="busy()" (click)="generate()"><i class="pi pi-cog"></i> Generate bonus sheet</button></div>
+    </section>
+  }
+
+  <!-- runs list (generate + statements) -->
+  @if (view === 'generate' || view === 'statements') {
+    @if (view === 'statements') {
+      <section class="card bar no-print">
+        <label for="s-y">Year</label>
+        <select id="s-y" [ngModel]="year()" (ngModelChange)="setYear($event)">@for (y of years; track y) { <option [ngValue]="y">{{ y }}</option> }</select>
+        <div class="tabs">
+          <button type="button" [class.on]="stTab() === 'register'" (click)="stTab.set('register')">Employee-wise register</button>
+          <button type="button" [class.on]="stTab() === 'branch'" (click)="stTab.set('branch')">Branch-wise summary</button>
+          <button type="button" [class.on]="stTab() === 'annual'" (click)="stTab.set('annual')">Annual statement</button>
+        </div>
+        <span class="grow"></span>
+        <button type="button" class="btn ghost" (click)="excel()"><i class="pi pi-file-excel"></i> Excel</button>
+        <button type="button" class="btn ghost" (click)="pdf()"><i class="pi pi-file-pdf"></i> PDF</button>
+      </section>
+    }
+
+    @if (view === 'generate' || stTab() !== 'annual') {
+      <section class="card">
+        <h2>Bonus sheets {{ year() }}</h2>
+        <div class="tw"><table>
+          <thead><tr><th>Sheet</th><th>Bonus</th><th>Month</th><th>Payment date</th><th class="r">Rate</th><th class="r">Employees</th><th class="r">Total</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            @for (r of runs(); track r.id) {
+              <tr [class.sel]="open()?.run?.id === r.id" (click)="openRun(r.id)" class="click">
+                <td>{{ r.run_no }}</td><td>{{ r.event_name }}</td><td>{{ months[r.month - 1] }}</td><td>{{ r.payment_date }}</td>
+                <td class="r">{{ r.rate_pct }}%</td><td class="r">{{ r.employee_count }}</td><td class="r">{{ r.total_amount | number:'1.2-2' }}</td>
+                <td><span class="st" [class]="'st ' + r.status">{{ r.status }}</span></td>
+                <td class="nowrap" (click)="$event.stopPropagation()">
+                  @if (view === 'generate') {
+                    @if (r.status === 'DRAFT') {
+                      <button type="button" class="btn sm" (click)="act('approve', r)">Approve</button>
+                      <button type="button" class="btn sm ghost danger" (click)="act('delete', r)">Delete</button>
+                    }
+                    @if (r.status === 'APPROVED') {
+                      <button type="button" class="btn sm" (click)="act('pay', r)">Mark paid</button>
+                      <button type="button" class="btn sm ghost" (click)="act('reopen', r)">Reopen</button>
+                    }
+                  }
+                </td>
+              </tr>
+            } @empty { <tr><td colspan="9" class="empty">No bonus sheets for {{ year() }}.</td></tr> }
+          </tbody>
+        </table></div>
+      </section>
+    }
+
+    @if (open(); as o) {
+      @if (view === 'generate' || stTab() === 'register') {
+        <section class="card">
+          <div class="bar"><h2>{{ o.run.event_name }} {{ o.run.year }} · {{ o.run.status }}</h2><span class="grow"></span>
+            @if (view === 'generate') {
+              <label class="chip"><input type="checkbox" [ngModel]="showExcluded()" (ngModelChange)="showExcluded.set($event)"> Show excluded ({{ excludedCount() }})</label>
+              <button type="button" class="btn ghost" (click)="excel()"><i class="pi pi-file-excel"></i> Excel</button>
+              <button type="button" class="btn ghost" (click)="pdf()"><i class="pi pi-file-pdf"></i> PDF</button>
+            }
+          </div>
+          <div class="tw"><table>
+            <thead><tr><th>#</th><th>Employee</th><th>Branch</th><th>Department</th><th>Designation</th><th>Religion</th><th class="r">Service (m)</th><th class="r">Basic</th><th class="r">Rate</th><th class="r">Bonus</th><th>Remarks</th></tr></thead>
+            <tbody>
+              @for (l of (view === 'generate' ? openLines() : o.lines); track l.id; let i = $index) {
+                @if (view === 'generate' || l.eligible) {
+                <tr [class.dim]="!l.eligible">
+                  <td>{{ i + 1 }}</td><td>{{ l.employee_name }}</td><td>{{ l.branch || '-' }}</td><td>{{ l.department || '-' }}</td><td>{{ l.designation || '-' }}</td>
+                  <td>{{ relLabel[l.religion || ''] || '-' }}</td><td class="r">{{ l.service_months }}</td><td class="r">{{ l.salary_base | number:'1.2-2' }}</td>
+                  <td class="r">{{ l.rate_pct }}%@if (l.factor < 1 && l.eligible) { × {{ l.factor }} }</td>
+                  <td class="r b">{{ l.amount | number:'1.2-2' }}</td><td>{{ l.reason || '' }}</td>
+                </tr>
+                }
+              }
+            </tbody>
+            <tfoot><tr><td colspan="9">Total ({{ o.run.employee_count }} employees)</td><td class="r b">{{ o.run.total_amount | number:'1.2-2' }}</td><td></td></tr></tfoot>
+          </table></div>
+        </section>
+      }
+      @if (view === 'statements' && stTab() === 'branch') {
+        @let b = branchSummary();
+        <section class="card">
+          <h2>Branch-wise summary · {{ o.run.event_name }} {{ o.run.year }}</h2>
+          <div class="tw"><table>
+            <thead><tr><th>Branch</th><th class="r">Employees</th><th class="r">Muslim</th><th class="r">Hindu</th><th class="r">Christian</th><th class="r">Other</th><th class="r">Total basic</th><th class="r">Total bonus</th><th class="r">Average</th></tr></thead>
+            <tbody>
+              @for (r of b; track r.branch) {
+                <tr><td>{{ r.branch }}</td><td class="r">{{ r.count }}</td><td class="r">{{ r.muslim }}</td><td class="r">{{ r.hindu }}</td><td class="r">{{ r.christian }}</td><td class="r">{{ r.other }}</td>
+                  <td class="r">{{ r.basic | number:'1.2-2' }}</td><td class="r b">{{ r.amount | number:'1.2-2' }}</td><td class="r">{{ (r.count ? r.amount / r.count : 0) | number:'1.2-2' }}</td></tr>
+              }
+            </tbody>
+            <tfoot><tr><td>Grand total</td><td class="r">{{ sum(b, 'count') }}</td><td class="r">{{ sum(b, 'muslim') }}</td><td class="r">{{ sum(b, 'hindu') }}</td><td class="r">{{ sum(b, 'christian') }}</td><td class="r">{{ sum(b, 'other') }}</td>
+              <td class="r">{{ sum(b, 'basic') | number:'1.2-2' }}</td><td class="r b">{{ sum(b, 'amount') | number:'1.2-2' }}</td><td class="r">{{ (sum(b, 'count') ? sum(b, 'amount') / sum(b, 'count') : 0) | number:'1.2-2' }}</td></tr></tfoot>
+          </table></div>
+        </section>
+      }
+    } @else if (view === 'statements' && stTab() !== 'annual') { <p class="hint">Click a bonus sheet above to see its statement.</p> }
+
+    @if (view === 'statements' && stTab() === 'annual') {
+      @if (statement(); as st) {
+        <section class="card">
+          <h2>Annual bonus statement {{ st.year }}</h2>
+          <div class="tw"><table>
+            <thead><tr><th>#</th><th>Employee</th><th>Branch</th><th>Designation</th><th>Religion</th><th class="r">Basic</th>
+              @for (r of st.runs; track r.id) { <th class="r">{{ r.event_name }}</th> }<th class="r">Total</th></tr></thead>
+            <tbody>
+              @for (row of st.rows; track row.employeeId; let i = $index) {
+                <tr><td>{{ i + 1 }}</td><td>{{ row.name }}</td><td>{{ row.branch || '-' }}</td><td>{{ row.designation || '-' }}</td><td>{{ relLabel[row.religion || ''] || '-' }}</td>
+                  <td class="r">{{ row.basic | number:'1.2-2' }}</td>
+                  @for (r of st.runs; track r.id) { <td class="r">{{ (row.amounts[r.id] ?? 0) | number:'1.2-2' }}</td> }
+                  <td class="r b">{{ row.total | number:'1.2-2' }}</td></tr>
+              } @empty { <tr><td [attr.colspan]="7 + st.runs.length" class="empty">No bonus paid in {{ st.year }}.</td></tr> }
+            </tbody>
+            <tfoot><tr><td colspan="5">Total</td><td class="r">{{ sum(st.rows, 'basic') | number:'1.2-2' }}</td>
+              @for (r of st.runs; track r.id) { <td class="r">{{ annualTotal(r.id) | number:'1.2-2' }}</td> }
+              <td class="r b">{{ sum(st.rows, 'total') | number:'1.2-2' }}</td></tr></tfoot>
+          </table></div>
+        </section>
+      }
+    }
+  }
+
+  <!-- ============================ PAYSLIP ============================ -->
+  @if (view === 'payslip') {
+    <section class="card grid4 no-print">
+      <div class="fg"><label for="p-y">Year</label><select id="p-y" [ngModel]="year()" (ngModelChange)="setYear($event)">@for (y of years; track y) { <option [ngValue]="y">{{ y }}</option> }</select></div>
+      <div class="fg"><label for="p-r">Bonus</label>
+        <select id="p-r" [ngModel]="slipRunId" (ngModelChange)="pickSlipRun($event)"><option value="">- Select -</option>
+          @for (r of runs(); track r.id) { <option [value]="r.id">{{ r.event_name }} ({{ r.status }})</option> }</select></div>
+      <div class="fg span2"><label for="p-e">Employee</label>
+        <select id="p-e" [ngModel]="slipEmployee" (ngModelChange)="pickSlipEmployee($event)" [disabled]="!slipRun()"><option value="">- Select -</option>
+          @for (l of slipRun()?.lines ?? []; track l.id) { @if (l.eligible) { <option [value]="l.employee_id">{{ l.employee_name }} · {{ l.branch || '-' }}</option> } }</select></div>
+    </section>
+    @if (slip(); as s) {
+      <div class="bar no-print"><span class="grow"></span>
+        <button type="button" class="btn ghost" (click)="printSlip()"><i class="pi pi-print"></i> Print</button>
+        <button type="button" class="btn ghost" (click)="slipExcel()"><i class="pi pi-file-excel"></i> Excel</button>
+        <button type="button" class="btn" (click)="slipPdf()"><i class="pi pi-file-pdf"></i> PDF</button></div>
+      <article class="slip">
+        <h2>Bonus Payslip</h2>
+        <p class="sub">{{ s.run.event_name }} {{ s.run.year }} · Payment date {{ s.run.payment_date }} · {{ s.run.status }}</p>
+        <dl>
+          <dt>Employee</dt><dd>{{ s.line.employee_name }}</dd>
+          <dt>Branch</dt><dd>{{ s.line.branch || '-' }}</dd>
+          <dt>Department</dt><dd>{{ s.line.department || '-' }}</dd>
+          <dt>Designation</dt><dd>{{ s.line.designation || '-' }}</dd>
+          <dt>Joining date</dt><dd>{{ s.line.joining_date || '-' }}</dd>
+          <dt>Service</dt><dd>{{ s.line.service_months }} months</dd>
+          <dt>{{ s.run.basis === 'GROSS' ? 'Gross' : 'Basic' }} salary</dt><dd>{{ s.line.salary_base | number:'1.2-2' }}</dd>
+          <dt>Rate</dt><dd>{{ s.line.rate_pct }}%@if (s.line.factor < 1) { × {{ s.line.factor }} (pro-rata) }</dd>
+          <dt>Payment method</dt><dd>{{ s.line.payment_method || '-' }}</dd>
+        </dl>
+        <div class="net"><span>Bonus payable</span><b>{{ s.line.amount | number:'1.2-2' }}</b></div>
+        <div class="sign"><span>Prepared by</span><span>Approved by</span><span>Received by</span></div>
+      </article>
+    } @else if (slipRun()) { <p class="hint">Choose an employee.</p> }
+  }
+</div>

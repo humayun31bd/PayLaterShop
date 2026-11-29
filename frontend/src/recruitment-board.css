@@ -1,0 +1,261 @@
+/* ==========================================================================
+   Recruitment "Examination Board" skin (light + dark)
+   Concept: the ledger of a recruitment board. Paper and ink, hairline rules,
+   tabular numbers, one jade accent for action, seal red for rejection.
+   Loaded after recruitment-theme.css; scoped to .rec-theme so nothing else changes.
+   ========================================================================== */
+
+.rec-theme {
+  --rb-font: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Bengali', system-ui, sans-serif;
+  --rb-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* light: paper and ink */
+  --rb-page: #fbfaf7;
+  --rb-panel: #ffffff;
+  --rb-sunken: #f4f2ec;
+  --rb-ink: #14213d;
+  --rb-ink-2: #3d4a63;
+  --rb-ink-3: #5f6b80;
+  --rb-rule: #e4e0d6;
+  --rb-rule-strong: #cfc9bb;
+  --rb-accent: #0f6e5c;
+  --rb-accent-hover: #0b5a4b;
+  --rb-accent-soft: #e3f1ec;
+  --rb-accent-ink: #0b5a4b;
+  --rb-seal: #b4232c;
+  --rb-seal-soft: #fbeaea;
+  --rb-ochre: #8a5a0c;
+  --rb-ochre-soft: #fbf1dc;
+  --rb-indigo: #2f4b8f;
+  --rb-indigo-soft: #e9eef9;
+  --rb-shadow: 0 1px 0 rgba(20, 33, 61, .04), 0 8px 24px -16px rgba(20, 33, 61, .18);
+  --rb-radius-panel: 14px;
+  --rb-radius-ctl: 8px;
+  font-family: var(--rb-font);
+  font-feature-settings: 'tnum' 1, 'cv11' 1;
+  color: var(--rb-ink);
+  background: var(--rb-page);
+  border-radius: 18px;
+  padding: clamp(14px, 2vw, 26px);
+  border: 1px solid var(--rb-rule);
+}
+.rec-theme.rec-dark {
+  --rb-page: #0e1420;
+  --rb-panel: #151d2c;
+  --rb-sunken: #111827;
+  --rb-ink: #e7ecf3;
+  --rb-ink-2: #c3cbd8;
+  --rb-ink-3: #9aa5b8;
+  --rb-rule: #243046;
+  --rb-rule-strong: #33415c;
+  --rb-accent: #3fbf9b;
+  --rb-accent-hover: #5fd3b1;
+  --rb-accent-soft: rgba(63, 191, 155, .14);
+  --rb-accent-ink: #7fe0c2;
+  --rb-seal: #f2777e;
+  --rb-seal-soft: rgba(242, 119, 126, .14);
+  --rb-ochre: #f0b85a;
+  --rb-ochre-soft: rgba(240, 184, 90, .14);
+  --rb-indigo: #9db4ef;
+  --rb-indigo-soft: rgba(157, 180, 239, .14);
+  --rb-shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 12px 32px -18px rgba(0, 0, 0, .6);
+  background: var(--rb-page);
+  color: var(--rb-ink);
+}
+
+/* ---------- Typography ---------- */
+.rec-theme h1, .rec-theme h2 { font-family: var(--rb-font); color: var(--rb-ink) !important; letter-spacing: -0.015em; }
+.rec-theme > div > div > h2, .rec-theme h2.text-xl { font-size: clamp(1.35rem, 1.1rem + .9vw, 1.85rem) !important; font-weight: 750 !important; line-height: 1.15; }
+.rec-theme h3 { color: var(--rb-ink) !important; letter-spacing: -0.01em; }
+.rec-theme .font-mono { font-family: var(--rb-mono) !important; letter-spacing: 0 !important; }
+.rec-theme .uppercase { text-transform: none !important; letter-spacing: 0 !important; }
+.rec-theme .tracking-wider, .rec-theme .tracking-widest, .rec-theme .tracking-wide { letter-spacing: 0.01em !important; }
+.rec-theme p.text-xs, .rec-theme .text-slate-400, .rec-theme .text-slate-500 { color: var(--rb-ink-3) !important; }
+.rec-theme .text-slate-300, .rec-theme .text-slate-200 { color: var(--rb-ink-2) !important; }
+.rec-theme .text-slate-100, .rec-theme .text-slate-50 { color: var(--rb-ink) !important; }
+
+/* ---------- Surfaces: panels by level, not one radius everywhere ---------- */
+.rec-theme [class*="bg-slate-900"]:not(button):not(input):not(select):not(textarea),
+.rec-theme [class*="bg-slate-800/"]:not(button):not(input):not(select):not(textarea) {
+  background: var(--rb-panel) !important;
+  border-color: var(--rb-rule) !important;
+  box-shadow: var(--rb-shadow) !important;
+  backdrop-filter: none !important;
+}
+.rec-theme .rounded-xl, .rec-theme .rounded-2xl { border-radius: var(--rb-radius-panel) !important; }
+.rec-theme .rounded-lg { border-radius: var(--rb-radius-ctl) !important; }
+.rec-theme [class*="bg-slate-950"]:not(button):not(input):not(select):not(textarea) {
+  background: var(--rb-sunken) !important;
+  border-color: var(--rb-rule) !important;
+  box-shadow: none !important;
+}
+.rec-theme [class*="border-slate-7"], .rec-theme [class*="border-slate-8"] { border-color: var(--rb-rule) !important; }
+.rec-theme [class*="divide-slate"] > :not([hidden]) ~ :not([hidden]) { border-color: var(--rb-rule) !important; }
+
+/* ---------- Controls ---------- */
+.rec-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .rec-theme select, .rec-theme textarea {
+  background: var(--rb-panel) !important;
+  color: var(--rb-ink) !important;
+  border: 1px solid var(--rb-rule-strong) !important;
+  border-radius: var(--rb-radius-ctl) !important;
+  font-family: var(--rb-font);
+  min-height: 36px;
+  transition: border-color .12s ease, box-shadow .12s ease;
+}
+.rec-theme input::placeholder, .rec-theme textarea::placeholder { color: var(--rb-ink-3) !important; opacity: 1; }
+.rec-theme input:focus, .rec-theme select:focus, .rec-theme textarea:focus {
+  border-color: var(--rb-accent) !important;
+  box-shadow: 0 0 0 3px var(--rb-accent-soft) !important;
+  outline: none !important;
+}
+.rec-theme select option { background: var(--rb-panel) !important; color: var(--rb-ink) !important; }
+.rec-theme input[type="checkbox"], .rec-theme input[type="radio"] { accent-color: var(--rb-accent); width: 16px; height: 16px; }
+
+/* Buttons: one primary voice (jade), quiet secondaries, seal red for destructive.
+   Solid fills only: translucent tints like bg-blue-600/20 are soft chips, handled below. */
+.rec-theme button { font-family: var(--rb-font); font-weight: 600; border-radius: var(--rb-radius-ctl) !important; transition: background-color .12s ease, border-color .12s ease, color .12s ease; }
+.rec-theme button:is([class*="bg-emerald-6"], [class*="bg-emerald-5"], [class*="bg-green-6"], [class*="bg-teal-6"], [class*="from-emerald"]):not([class*="/"]) {
+  background: var(--rb-accent) !important; background-image: none !important; color: #fff !important; border-color: transparent !important; box-shadow: 0 1px 0 rgba(0,0,0,.08) !important;
+}
+.rec-dark button:is([class*="bg-emerald-6"], [class*="bg-emerald-5"], [class*="bg-green-6"], [class*="bg-teal-6"], [class*="from-emerald"]):not([class*="/"]) { color: #06261f !important; }
+.rec-theme button:is([class*="bg-emerald-6"], [class*="bg-emerald-5"], [class*="bg-green-6"], [class*="bg-teal-6"], [class*="from-emerald"]):not([class*="/"]):hover:not(:disabled) { background: var(--rb-accent-hover) !important; }
+.rec-theme button:is([class*="bg-blue-6"], [class*="bg-sky-6"], [class*="bg-indigo-6"], [class*="bg-cyan-6"], [class*="bg-purple-6"]):not([class*="/"]) {
+  background: var(--rb-ink) !important; color: var(--rb-page) !important; border-color: transparent !important;
+}
+.rec-theme button:is([class*="bg-rose-6"], [class*="bg-red-6"]):not([class*="/"]) { background: var(--rb-seal) !important; color: #fff !important; }
+.rec-dark button:is([class*="bg-rose-6"], [class*="bg-red-6"]):not([class*="/"]) { color: #2a0b0d !important; }
+/* Soft tinted buttons (bg-x-600/20 etc): tint + ink + hairline, readable in both themes */
+.rec-theme button:is([class*="bg-blue-"], [class*="bg-sky-"], [class*="bg-indigo-"], [class*="bg-cyan-"], [class*="bg-purple-"])[class*="/"] { background: var(--rb-indigo-soft) !important; color: var(--rb-indigo) !important; border: 1px solid color-mix(in srgb, var(--rb-indigo) 35%, transparent) !important; }
+.rec-theme button:is([class*="bg-emerald-"], [class*="bg-green-"], [class*="bg-teal-"])[class*="/"] { background: var(--rb-accent-soft) !important; color: var(--rb-accent-ink) !important; border: 1px solid color-mix(in srgb, var(--rb-accent) 35%, transparent) !important; }
+.rec-theme button:is([class*="bg-rose-"], [class*="bg-red-"])[class*="/"] { background: var(--rb-seal-soft) !important; color: var(--rb-seal) !important; border: 1px solid color-mix(in srgb, var(--rb-seal) 35%, transparent) !important; }
+.rec-theme button:is([class*="bg-amber-"], [class*="bg-yellow-"], [class*="bg-orange-"])[class*="/"] { background: var(--rb-ochre-soft) !important; color: var(--rb-ochre) !important; border: 1px solid color-mix(in srgb, var(--rb-ochre) 35%, transparent) !important; }
+.rec-theme button[class*="/"]:hover:not(:disabled) { filter: brightness(.97); }
+.rec-dark button[class*="/"]:hover:not(:disabled) { filter: brightness(1.15); }
+.rec-theme button:is([class*="bg-slate-8"], [class*="bg-slate-7"]) {
+  background: var(--rb-panel) !important; color: var(--rb-ink) !important; border: 1px solid var(--rb-rule-strong) !important; box-shadow: none !important;
+}
+.rec-theme button:is([class*="bg-slate-8"], [class*="bg-slate-7"]):hover:not(:disabled) { background: var(--rb-sunken) !important; border-color: var(--rb-ink-3) !important; }
+.rec-theme button:disabled { opacity: .45 !important; cursor: not-allowed !important; }
+
+/* ---------- Tabs: underline ledger tabs ---------- */
+.rec-theme .rec-tabs {
+  gap: 2px !important; border-bottom: 1px solid var(--rb-rule) !important; padding: 0 2px;
+  mask-image: linear-gradient(90deg, #000 92%, transparent);
+}
+.rec-theme .rec-tabs > button {
+  background: transparent !important; color: var(--rb-ink-3) !important; border: 0 !important; border-radius: 0 !important;
+  border-bottom: 2px solid transparent !important; padding: 12px 14px !important; font-size: 13px !important; font-weight: 600 !important; margin-bottom: -1px;
+}
+.rec-theme .rec-tabs > button:hover { color: var(--rb-ink) !important; }
+.rec-theme .rec-tabs > button[aria-selected="true"] { color: var(--rb-ink) !important; border-bottom-color: var(--rb-accent) !important; }
+
+/* ---------- Tables: ledger rows ---------- */
+.rec-theme table { border-collapse: separate !important; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+.rec-theme thead th, .rec-theme thead td {
+  background: var(--rb-sunken) !important; color: var(--rb-ink-3) !important; font-size: 12px !important; font-weight: 650 !important;
+  text-transform: none !important; letter-spacing: 0 !important; border-bottom: 1px solid var(--rb-rule-strong) !important; padding-top: 10px !important; padding-bottom: 10px !important;
+}
+.rec-theme tbody td { border-bottom: 1px solid var(--rb-rule) !important; color: var(--rb-ink-2); }
+.rec-theme tbody tr:hover > td { background: color-mix(in srgb, var(--rb-accent) 5%, transparent) !important; }
+.rec-theme tbody tr:last-child > td { border-bottom: 0 !important; }
+.rec-theme .overflow-x-auto { border-radius: var(--rb-radius-panel); }
+
+/* ---------- Status stamps (tint + ink, never colour alone) ---------- */
+.rec-theme [class*="bg-emerald-950"], .rec-theme [class*="bg-emerald-900"], .rec-theme [class*="bg-green-950"], .rec-theme [class*="bg-emerald-500/"] { background: var(--rb-accent-soft) !important; color: var(--rb-accent-ink) !important; border-color: color-mix(in srgb, var(--rb-accent) 35%, transparent) !important; }
+.rec-theme [class*="bg-rose-950"], .rec-theme [class*="bg-rose-900"], .rec-theme [class*="bg-red-950"], .rec-theme [class*="bg-rose-500/"] { background: var(--rb-seal-soft) !important; color: var(--rb-seal) !important; border-color: color-mix(in srgb, var(--rb-seal) 35%, transparent) !important; }
+.rec-theme [class*="bg-amber-950"], .rec-theme [class*="bg-amber-900"], .rec-theme [class*="bg-amber-500/"], .rec-theme [class*="bg-yellow-950"] { background: var(--rb-ochre-soft) !important; color: var(--rb-ochre) !important; border-color: color-mix(in srgb, var(--rb-ochre) 35%, transparent) !important; }
+.rec-theme [class*="bg-blue-950"], .rec-theme [class*="bg-sky-950"], .rec-theme [class*="bg-indigo-950"], .rec-theme [class*="bg-cyan-950"], .rec-theme [class*="bg-purple-950"], .rec-theme [class*="bg-blue-500/"], .rec-theme [class*="bg-sky-500/"], .rec-theme [class*="bg-purple-500/"] { background: var(--rb-indigo-soft) !important; color: var(--rb-indigo) !important; border-color: color-mix(in srgb, var(--rb-indigo) 35%, transparent) !important; }
+.rec-theme span[class*="bg-"][class*="rounded"]:not([class*="w-2"]):not([class*="h-2"]) { font-weight: 650; }
+.rec-theme [class*="text-emerald-3"], .rec-theme [class*="text-emerald-4"], .rec-theme [class*="text-green-4"] { color: var(--rb-accent-ink) !important; }
+.rec-theme [class*="text-rose-3"], .rec-theme [class*="text-rose-4"], .rec-theme [class*="text-red-4"] { color: var(--rb-seal) !important; }
+.rec-theme [class*="text-amber-3"], .rec-theme [class*="text-amber-4"] { color: var(--rb-ochre) !important; }
+.rec-theme [class*="text-sky-3"], .rec-theme [class*="text-sky-4"], .rec-theme [class*="text-blue-3"], .rec-theme [class*="text-blue-4"], .rec-theme [class*="text-indigo-3"], .rec-theme [class*="text-purple-3"], .rec-theme [class*="text-cyan-4"] { color: var(--rb-indigo) !important; }
+/* colour-only dots get a ring so state is not colour-only */
+.rec-theme span.rounded-full[class*="w-2"][class*="h-2"] { box-shadow: 0 0 0 2px var(--rb-panel); }
+
+/* ---------- Console header (Viva and similar): title row, then a toolbar row ---------- */
+.rec-theme .rb-console-head { position: relative; overflow: hidden; }
+.rec-theme .rb-console-head::after { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--rb-accent), color-mix(in srgb, var(--rb-accent) 15%, transparent) 60%, transparent); }
+.rec-theme .rb-console-head h3 { font-size: clamp(1.05rem, .95rem + .5vw, 1.3rem) !important; font-weight: 750 !important; letter-spacing: -0.015em; }
+.rec-theme .rb-console-head p { font-size: 13px !important; line-height: 1.55; max-width: 80ch; }
+.rec-theme .rb-console-actions { padding-top: 14px; border-top: 1px solid var(--rb-rule); justify-content: flex-start; }
+.rec-theme .rb-console-actions > div:first-child { margin-right: auto; }
+.rec-theme .rb-console-actions select { min-width: 240px; }
+.rec-theme .rb-console-actions button { min-height: 36px; padding-inline: 14px !important; }
+@media (max-width: 640px) {
+  .rec-theme .rb-console-actions > div:first-child { width: 100%; margin-right: 0; }
+  .rec-theme .rb-console-actions > div:first-child select { flex: 1 1 auto; min-width: 0; }
+  .rec-theme .rb-console-actions > button { flex: 1 1 calc(50% - 6px); justify-content: center; }
+}
+
+/* ---------- Kanban pipeline columns ---------- */
+.rec-theme .rb-kanban > div { background: var(--rb-sunken) !important; border: 1px solid var(--rb-rule) !important; border-radius: 12px !important; box-shadow: none !important; padding: 12px !important; max-height: 70vh; overflow-y: auto; scrollbar-width: thin; }
+.rec-theme .rb-kanban > div > div:first-child { position: sticky; top: -12px; z-index: 1; background: var(--rb-sunken); margin: -12px -12px 0; padding: 12px 12px 10px !important; border-bottom: 1px solid var(--rb-rule-strong) !important; }
+.rec-theme .rb-kanban > div > div:first-child > span:first-child { color: var(--rb-ink) !important; font-size: 13px !important; font-weight: 700 !important; }
+.rec-theme .rb-kanban > div > div:first-child > span:last-child { background: var(--rb-panel) !important; color: var(--rb-ink-2) !important; border: 1px solid var(--rb-rule-strong); font-size: 11px !important; padding: 2px 8px !important; border-radius: 999px !important; }
+.rec-theme .rb-kanban > div > div:last-child > div { background: var(--rb-panel) !important; border: 1px solid var(--rb-rule) !important; border-radius: 10px !important; box-shadow: 0 1px 2px rgba(20, 33, 61, .05) !important; transition: border-color .12s ease, transform .12s ease, box-shadow .12s ease; }
+.rec-theme .rb-kanban > div > div:last-child > div:hover { border-color: var(--rb-rule-strong) !important; transform: translateY(-1px); box-shadow: var(--rb-shadow) !important; }
+.rec-theme .rb-kanban h5 { color: var(--rb-ink) !important; font-size: 13px !important; }
+.rec-theme .rb-kanban > div > div:last-child:empty::before { content: 'No candidates at this stage'; display: block; padding: 22px 8px; text-align: center; font-size: 12px; color: var(--rb-ink-3); border: 1px dashed var(--rb-rule-strong); border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) { .rec-theme .rb-kanban > div > div:last-child > div:hover { transform: none; } }
+
+/* ---------- Legibility: no type below 11px, no ambient pulsing ---------- */
+.rec-theme .text-\[9px\], .rec-theme .text-\[10px\] { font-size: 11px !important; line-height: 1.4 !important; }
+.rec-theme .animate-pulse { animation: none !important; }
+.rec-theme [class*="bg-gradient"]:not(button) { background-image: none !important; }
+
+/* ---------- Modals ---------- */
+/* Viewport-fitted dialog: header and actions stay put, only the body scrolls */
+.rb-dialog-wrap { padding: clamp(8px, 3vh, 32px) 12px !important; overflow: hidden !important; }
+.rb-dialog { display: flex; flex-direction: column; max-height: calc(100dvh - 2 * clamp(8px, 3vh, 32px)); padding: 0 !important; overflow: hidden; margin: 0 !important; }
+.rb-dialog-head { flex: 0 0 auto; padding: 18px 22px 14px !important; }
+.rb-dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 22px !important; scrollbar-width: thin; }
+.rb-dialog-foot { flex: 0 0 auto; padding: 12px 22px 16px !important; background: inherit; }
+.rec-theme .rb-dialog-head, .rec-theme .rb-dialog-foot { border-color: var(--rb-rule) !important; }
+.rec-theme .rb-dialog-body textarea { min-height: 84px; resize: vertical; }
+@media (max-width: 560px) {
+  .rb-dialog-wrap { padding: 0 !important; align-items: flex-end !important; }
+  .rb-dialog { max-height: 94dvh; border-radius: 18px 18px 0 0 !important; }
+  .rb-dialog-foot > div { width: 100%; }
+  .rb-dialog-foot > div > button { flex: 1 1 0; justify-content: center; }
+}
+.rec-theme .fixed.inset-0[class*="bg-black"], .rec-theme .fixed.inset-0[class*="bg-slate-950"] { background: rgba(14, 20, 32, .55) !important; backdrop-filter: blur(3px) !important; }
+.rec-theme .fixed.inset-0 > div[class*="bg-slate-9"] { border-radius: 18px !important; box-shadow: 0 30px 80px -30px rgba(14, 20, 32, .55) !important; }
+/* Every other recruitment popup also fits the viewport: the box scrolls inside, never the page */
+.rec-theme .fixed.inset-0.z-50:not(.rb-dialog-wrap) { overflow: hidden !important; align-items: center !important; padding: clamp(8px, 3vh, 32px) 12px !important; }
+.rec-theme .fixed.inset-0.z-50:not(.rb-dialog-wrap) > div { max-height: calc(100dvh - 2 * clamp(8px, 3vh, 32px)); overflow-y: auto !important; overscroll-behavior: contain; margin-top: 0 !important; margin-bottom: 0 !important; scrollbar-width: thin; }
+.rec-theme .fixed.inset-0.z-50:not(.rb-dialog-wrap) > div > div:last-child:has(> button, > div > button) { position: sticky; bottom: -24px; background: inherit; z-index: 2; padding-bottom: 4px; }
+@media (max-width: 560px) { .rec-theme .fixed.inset-0.z-50:not(.rb-dialog-wrap) { padding: 0 !important; align-items: flex-end !important; } .rec-theme .fixed.inset-0.z-50:not(.rb-dialog-wrap) > div { max-height: 94dvh; border-radius: 18px 18px 0 0 !important; } }
+
+/* ---------- Stage rail (signature element) ---------- */
+.rb-rail { display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); gap: 0; margin: 4px 0 18px; border: 1px solid var(--rb-rule); border-radius: var(--rb-radius-panel); background: var(--rb-panel); box-shadow: var(--rb-shadow); overflow: hidden; }
+.rb-step { position: relative; padding: 14px 14px 16px; border-right: 1px solid var(--rb-rule); text-align: left; background: transparent; cursor: pointer; color: inherit; border-radius: 0 !important; min-width: 0; }
+.rb-step:last-child { border-right: 0; }
+.rb-step:hover { background: var(--rb-sunken); }
+.rb-step[aria-current="step"] { background: var(--rb-accent-soft); }
+.rb-step .rb-k { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--rb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-step .rb-k b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font: 600 11px/1 var(--rb-mono); border: 1px solid var(--rb-rule-strong); color: var(--rb-ink-2); flex: 0 0 auto; }
+.rb-step[aria-current="step"] .rb-k b { background: var(--rb-accent); border-color: var(--rb-accent); color: #fff; }
+.rec-dark .rb-step[aria-current="step"] .rb-k b { color: #06261f; }
+.rb-step .rb-v { display: block; margin-top: 8px; font-size: clamp(20px, 1.2rem + .6vw, 28px); font-weight: 750; letter-spacing: -0.02em; color: var(--rb-ink); font-variant-numeric: tabular-nums; }
+.rb-step .rb-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--rb-accent); width: 0; transition: width .9s cubic-bezier(.2,.7,.2,1); }
+.rb-rail.rb-in .rb-bar { width: var(--w, 0%); }
+@media (max-width: 1100px) { .rb-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); } .rb-step:nth-child(4n) { border-right: 0; } .rb-step:nth-child(-n+4) { border-bottom: 1px solid var(--rb-rule); } }
+@media (max-width: 560px) { .rb-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rb-step { border-right: 1px solid var(--rb-rule) !important; border-bottom: 1px solid var(--rb-rule); } .rb-step:nth-child(2n) { border-right: 0 !important; } }
+
+/* ---------- Header ---------- */
+.rb-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.rb-head h2 { margin: 0; }
+.rb-head .rb-sub { margin: 6px 0 0; max-width: 64ch; color: var(--rb-ink-3); font-size: 14px; line-height: 1.5; }
+.rb-head .rb-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rec-theme .rec-theme-toggle { background: var(--rb-panel) !important; color: var(--rb-ink-2) !important; border: 1px solid var(--rb-rule-strong) !important; min-height: 36px; }
+.rec-theme .rec-theme-toggle:hover { color: var(--rb-ink) !important; background: var(--rb-sunken) !important; }
+
+/* ---------- Focus, motion, print ---------- */
+.rec-theme :focus-visible { outline: 2px solid var(--rb-accent) !important; outline-offset: 2px !important; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .rb-step .rb-bar { transition: none; } .rec-theme * { scroll-behavior: auto !important; } }
+@media print { .rec-theme { background: #fff !important; border: 0 !important; padding: 0 !important; } .rb-rail, .rb-head .rb-actions, .rec-tabs { display: none !important; } }
+/* white documents (admit cards, letters, tabulation) keep their own look */
+.rec-theme :is(.bg-white, .printable-sheet) { color: #0f172a; }
+.rec-theme :is(.bg-white, .printable-sheet) :is(h1, h2, h3) { color: inherit !important; }
+.rec-theme :is(.bg-white, .printable-sheet) table thead th { background: transparent !important; color: inherit !important; }
+.rec-theme :is(.bg-white, .printable-sheet) input, .rec-theme :is(.bg-white, .printable-sheet) select { background: #fff !important; color: #0f172a !important; }

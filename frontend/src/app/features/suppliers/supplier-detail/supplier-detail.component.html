@@ -1,0 +1,155 @@
+<div class="sd-page">
+  <div class="sd-header">
+    <div class="sd-header-left">
+      <p-button icon="pi pi-arrow-left" [text]="true" [rounded]="true" ariaLabel="Back to suppliers" (onClick)="back()" />
+      <h1 class="sd-title">Supplier Details &amp; AP Aging Analysis</h1>
+    </div>
+    <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" ariaLabel="Refresh Data" [loading]="loading()" (onClick)="refresh()" />
+  </div>
+
+  @if (loading() && !data()) {
+    <div class="sd-state" role="status" aria-live="polite">
+      <i class="pi pi-spin pi-spinner text-3xl text-primary" aria-hidden="true"></i>
+      <span>Loading…</span>
+    </div>
+  } @else if (error()) {
+    <div class="sd-state" role="alert">
+      <i class="pi pi-exclamation-circle text-5xl text-red-600" aria-hidden="true"></i>
+      <p>Error loading supplier AP aging: {{ error() }}</p>
+      <p-button label="Retry" (onClick)="refresh()" />
+    </div>
+  } @else if (data()) {
+    <!-- Profile card -->
+    <section class="card profile-card">
+      <div class="profile-top">
+        <div class="avatar" aria-hidden="true">{{ initial() }}</div>
+        <div class="profile-meta">
+          <div class="profile-name-row">
+            <span class="profile-name">{{ supplierName() }}</span>
+            <span class="tag" [style.color]="tierChip().color" [style.background-color]="tierChip().color + '1A'">{{ tierChip().label }}</span>
+          </div>
+          <div class="profile-tags">
+            @if (hasVat()) {
+              <span class="tag tag-vat">VAT: {{ supplier()?.vatNumber }}</span>
+            } @else {
+              <span class="tag tag-no-vat">No VAT Registered</span>
+            }
+            @if (supplier()?.crNumber) {
+              <span>CR: {{ supplier()?.crNumber }}</span>
+            }
+            <span>Category: {{ category() }}</span>
+            <span>Terms: {{ terms() }}</span>
+          </div>
+        </div>
+        <p-button icon="pi pi-pencil" label="Edit Profile" (onClick)="editProfile()" />
+      </div>
+      <hr class="profile-divider" />
+      <div class="contact-row">
+        @if (supplier()?.phoneNumber) {
+          <a class="contact-link" [href]="'tel:' + supplier()?.phoneNumber">
+            <i class="pi pi-phone" aria-hidden="true"></i>{{ supplier()?.phoneNumber }}
+          </a>
+        }
+        @if (supplier()?.email) {
+          <a class="contact-link" [href]="'mailto:' + supplier()?.email">
+            <i class="pi pi-envelope" aria-hidden="true"></i>{{ supplier()?.email }}
+          </a>
+        }
+        @if (supplier()?.address) {
+          <span class="contact-address">
+            <i class="pi pi-map-marker text-red-600" aria-hidden="true"></i>
+            <span>{{ supplier()?.address }}</span>
+          </span>
+        }
+      </div>
+    </section>
+
+    <!-- Aging -->
+    <h2 class="section-title">
+      <i class="pi pi-chart-bar text-primary" aria-hidden="true"></i>
+      Accounts Payable (AP) Aging Breakdown
+    </h2>
+    <div class="aging-grid">
+      @for (c of agingCards(); track c.title) {
+        <div class="aging-card" [style.border-color]="c.color + '33'">
+          <div class="aging-head" [style.color]="c.color">
+            <i class="pi {{ c.icon }}" aria-hidden="true"></i>
+            <span>{{ c.title }}</span>
+          </div>
+          <div class="aging-value" [style.color]="c.amount > 0 ? c.color : '#0F172A'">
+            {{ c.amount | number: '1.2-2' }} {{ tenantSettings.currencySymbol() }}
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Tabs -->
+    <section class="card">
+      <div class="tabs" role="tablist" aria-label="Supplier details">
+        <button type="button" role="tab" id="tab-bills" aria-controls="panel-bills" [attr.aria-selected]="activeTab() === 'bills'"
+          class="tab-btn" [class.active]="activeTab() === 'bills'" (click)="activeTab.set('bills')">
+          Purchase Bills &amp; Invoices ({{ bills().length }})
+        </button>
+        <button type="button" role="tab" id="tab-banking" aria-controls="panel-banking" [attr.aria-selected]="activeTab() === 'banking'"
+          class="tab-btn" [class.active]="activeTab() === 'banking'" (click)="activeTab.set('banking')">
+          Banking &amp; Payment Terms
+        </button>
+      </div>
+
+      <div class="tab-panel">
+        @if (activeTab() === 'bills') {
+          <div role="tabpanel" id="panel-bills" aria-labelledby="tab-bills">
+            @if (bills().length === 0) {
+              <p class="empty">No purchase bills or invoices recorded for this supplier.</p>
+            } @else {
+              <table class="bills-table">
+                <thead>
+                  <tr>
+                    <th>Bill Number</th>
+                    <th>Issue Date</th>
+                    <th>Due Date</th>
+                    <th>Overdue Days</th>
+                    <th>Total Amount</th>
+                    <th>Balance Payable</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (b of bills(); track b.id) {
+                    <tr>
+                      <td style="font-weight: 700;">{{ b.billNumber || '-' }}</td>
+                      <td class="text-xs">{{ dateOnly(b.issueDate) }}</td>
+                      <td class="text-xs">{{ dateOnly(b.dueDate) }}</td>
+                      <td class="text-xs" [style.color]="b.overdueDays > 0 ? '#dc2626' : '#16a34a'" style="font-weight: 700;">
+                        {{ b.overdueDays > 0 ? b.overdueDays + ' days' : 'Current' }}
+                      </td>
+                      <td>{{ b.totalAmount | number: '1.2-2' }} {{ tenantSettings.currencySymbol() }}</td>
+                      <td style="font-weight: 700; color: #ef4444;">{{ b.balanceAmount | number: '1.2-2' }} {{ tenantSettings.currencySymbol() }}</td>
+                      <td>
+                        <span class="status-pill" [class]="(b.status || 'UNPAID') === 'FULLY_PAID' ? 'status-paid' : 'status-unpaid'">
+                          {{ b.status || 'UNPAID' }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+        } @else {
+          <div role="tabpanel" id="panel-banking" aria-labelledby="tab-banking" class="banking-list">
+            @for (i of bankingInfo(); track i.label) {
+              <div class="banking-item">
+                <i class="pi {{ i.icon }} banking-icon" aria-hidden="true"></i>
+                <div>
+                  <div class="banking-label">{{ i.label }}</div>
+                  <div class="banking-value">{{ i.value }}</div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

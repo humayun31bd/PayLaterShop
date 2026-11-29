@@ -1,0 +1,400 @@
+<div class="employees-container">
+
+  <!-- ── Top Header Bar ── -->
+  <div class="page-header">
+    <div class="header-titles">
+      <h1 class="page-title">Employees Directory <app-help-link topic="employees" /></h1>
+      <p class="page-subtitle">Manage company staff, contracts, departments, and payroll details</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-outline" (click)="openManageDepts()" title="Manage Departments">
+        <i class="pi pi-building"></i>
+        <span>Depts</span>
+      </button>
+      <button class="btn-outline" (click)="openManageDesigs()" title="Manage Designations">
+        <i class="pi pi-briefcase"></i>
+        <span>Designations</span>
+      </button>
+      <button class="btn-outline" (click)="triggerCsvImport()" [disabled]="isImporting()" title="Import employees from CSV">
+        <i class="pi" [class.pi-upload]="!isImporting()" [class.pi-spin]="isImporting()" [class.pi-spinner]="isImporting()"></i>
+        <span>{{ isImporting() ? 'Importing…' : 'Import CSV' }}</span>
+      </button>
+      <input #csvInput type="file" accept=".csv" class="hidden-input" (change)="onCsvFileSelected($event)" />
+      <a class="btn-outline" routerLink="/hr/organogram" title="View Org Chart">
+        <i class="pi pi-sitemap"></i>
+        <span>Organogram</span>
+      </a>
+      <a class="btn-primary" routerLink="/hr/employees/new">
+        <i class="pi pi-user-plus"></i>
+        <span>Add Employee</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ── Import Result Banner ── -->
+  @if (importResult()) {
+    <div class="import-banner" [class.success]="importResult()!.startsWith('✅')" [class.warning]="importResult()!.startsWith('⚠️')" [class.error]="importResult()!.startsWith('❌')">
+      <span>{{ importResult() }}</span>
+      <button class="banner-close" (click)="dismissImportResult()"><i class="pi pi-times"></i></button>
+    </div>
+  }
+
+  <!-- ── Filters & Controls Bar ── -->
+  <div class="filter-card">
+    <div class="search-box">
+      <i class="pi pi-search search-icon"></i>
+      <input
+        type="text"
+        placeholder="Search by name, email, phone, ID, department..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="onSearchChange($event)"
+      />
+      @if (searchQuery()) {
+        <button class="clear-search" (click)="onSearchChange('')">
+          <i class="pi pi-times"></i>
+        </button>
+      }
+    </div>
+
+    <div class="filter-controls">
+      <!-- Department Filter -->
+      <select [ngModel]="departmentFilter()" (ngModelChange)="onDepartmentChange($event)" class="filter-select">
+        <option value="ALL">All Departments</option>
+        @for (dept of departments(); track dept) {
+          <option [value]="dept">{{ dept }}</option>
+        }
+      </select>
+
+      <!-- Designation Filter -->
+      <select [ngModel]="designationFilter()" (ngModelChange)="onDesignationChange($event)" class="filter-select">
+        <option value="ALL">All Roles</option>
+        @for (desig of designations(); track desig) {
+          <option [value]="desig">{{ desig }}</option>
+        }
+      </select>
+
+      <!-- Shift Filter -->
+      <select [ngModel]="shiftFilter()" (ngModelChange)="onShiftChange($event)" class="filter-select">
+        <option value="ALL">All Shifts</option>
+        @for (shift of shifts(); track shift) {
+          <option [value]="shift">{{ shift }}</option>
+        }
+      </select>
+
+      <!-- Status Filter -->
+      <select [ngModel]="statusFilter()" (ngModelChange)="onStatusChange($event)" class="filter-select">
+        <option value="ALL">All Statuses</option>
+        <option value="ACTIVE">Active</option>
+        <option value="INACTIVE">Inactive</option>
+        <option value="LEFT">Terminated / Left</option>
+      </select>
+
+      <!-- Payment Method Filter -->
+      <select [ngModel]="paymentFilter()" (ngModelChange)="onPaymentChange($event)" class="filter-select">
+        <option value="ALL">All Payment Types</option>
+        <option value="BANK">Bank Transfer</option>
+        <option value="CASH">Cash in Hand</option>
+      </select>
+
+      <!-- View Toggle -->
+      <div class="view-toggle">
+        <button class="view-btn" [class.active]="!isGridView()" (click)="isGridView.set(false)" title="Table View">
+          <i class="pi pi-list"></i>
+        </button>
+        <button class="view-btn" [class.active]="isGridView()" (click)="isGridView.set(true)" title="Grid View">
+          <i class="pi pi-th-large"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Body Content ── -->
+  @if (isLoading()) {
+    <div class="loading-state">
+      <i class="pi pi-spin pi-spinner"></i>
+      <span>Loading workforce directory...</span>
+    </div>
+  } @else if (filteredEmployees().length === 0) {
+    <div class="empty-state">
+      <i class="pi pi-users empty-icon"></i>
+      <h3>No employees found</h3>
+      <p>Try adjusting your search query or filters.</p>
+      <a class="btn-primary" routerLink="/hr/employees/new">Add Employee</a>
+    </div>
+  } @else {
+
+    <!-- ── Table View ── -->
+    @if (!isGridView()) {
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="sortable-th" (click)="sortBy('name')">
+                Employee <i [class]="sortIcon('name')"></i>
+              </th>
+              <th>Department / Role</th>
+              <th>National / Iqama ID</th>
+              <th class="sortable-th" (click)="sortBy('salary')">
+                Basic Salary <i [class]="sortIcon('salary')"></i>
+              </th>
+              <th>Payment</th>
+              <th class="sortable-th" (click)="sortBy('status')">
+                Status <i [class]="sortIcon('status')"></i>
+              </th>
+              <th class="sortable-th" (click)="sortBy('joiningDate')">
+                Joined <i [class]="sortIcon('joiningDate')"></i>
+              </th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (emp of paginatedEmployees(); track emp.id) {
+              <tr>
+                <td>
+                  <a class="emp-cell emp-link" [routerLink]="['/hr/employees', emp.id]">
+                    <div class="avatar-badge" [style.background]="avatarBg(emp)">
+                      @if (emp.profilePicture) {
+                        <img [src]="emp.profilePicture" alt="{{ emp.firstName }}" class="avatar-img" />
+                      } @else {
+                        {{ (emp.firstName || '?').charAt(0) }}{{ (emp.lastName || '').charAt(0) }}
+                      }
+                    </div>
+                    <div class="emp-cell-meta">
+                      <span class="emp-cell-name">{{ emp.firstName }} {{ emp.lastName }}</span>
+                      <span class="emp-cell-sub">{{ emp.email || emp.phone || 'No direct contact' }}</span>
+                    </div>
+                  </a>
+                </td>
+                <td>
+                  <div class="role-cell">
+                    <span class="role-title">{{ emp.designationName || 'Staff Member' }}</span>
+                    <span class="dept-badge">{{ emp.departmentName || 'General' }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="id-cell">
+                    <span class="id-number">{{ emp.nationalId || '—' }}</span>
+                    @if (emp.iqamaExpiryDate) {
+                      <span class="expiry-sub">Exp: {{ emp.iqamaExpiryDate | date:'mediumDate' }}</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="salary-cell">
+                    {{ emp.basicSalary ? (tenantSettings.currencySymbol() + ' ' + (emp.basicSalary | number:'1.0-0')) : '—' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="pay-method-tag" [class.bank]="emp.paymentMethod === 'BANK'" [class.cash]="emp.paymentMethod === 'CASH'">
+                    {{ emp.paymentMethod || 'BANK' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="status-pill" [class.active]="emp.status === 'ACTIVE'" [class.inactive]="emp.status === 'INACTIVE'" [class.left]="emp.status === 'LEFT'">
+                    {{ emp.status }}
+                  </span>
+                </td>
+                <td>
+                  <span class="date-cell">{{ emp.joiningDate ? (emp.joiningDate | date:'mediumDate') : '—' }}</span>
+                </td>
+                <td class="text-right">
+                  <div class="actions-group">
+                    <a class="icon-btn" [routerLink]="['/hr/employees', emp.id]" title="View Employee">
+                      <i class="pi pi-eye"></i>
+                    </a>
+                    <a class="icon-btn edit-btn" [routerLink]="['/hr/employees', emp.id, 'edit']" title="Edit Employee">
+                      <i class="pi pi-pencil"></i>
+                    </a>
+                    <button class="icon-btn delete-btn" (click)="deleteEmployee(emp)" title="Delete Employee">
+                      <i class="pi pi-trash"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <!-- ── Grid Card View ── -->
+      <div class="cards-grid">
+        @for (emp of paginatedEmployees(); track emp.id) {
+          <div class="emp-card" (click)="openDetail(emp)">
+            <div class="card-top">
+              <div class="card-avatar" [style.background]="avatarBg(emp)">
+                @if (emp.profilePicture) {
+                  <img [src]="emp.profilePicture" alt="{{ emp.firstName }}" class="avatar-img" />
+                } @else {
+                  {{ emp.firstName.charAt(0) }}{{ emp.lastName.charAt(0) }}
+                }
+              </div>
+              <span class="status-pill" [class.active]="emp.status === 'ACTIVE'" [class.inactive]="emp.status === 'INACTIVE'" [class.left]="emp.status === 'LEFT'">
+                {{ emp.status }}
+              </span>
+            </div>
+
+            <div class="card-info">
+              <h3 class="card-name">{{ emp.firstName }} {{ emp.lastName }}</h3>
+              <p class="card-role">{{ emp.designationName || 'Staff' }} &bull; {{ emp.departmentName || 'General' }}</p>
+
+              <div class="card-meta-list">
+                @if (emp.email) {
+                  <div class="meta-row">
+                    <i class="pi pi-envelope"></i>
+                    <span>{{ emp.email }}</span>
+                  </div>
+                }
+                @if (emp.phone) {
+                  <div class="meta-row">
+                    <i class="pi pi-phone"></i>
+                    <span>{{ emp.phone }}</span>
+                  </div>
+                }
+                @if (emp.nationalId) {
+                  <div class="meta-row">
+                    <i class="pi pi-id-card"></i>
+                    <span>ID: {{ emp.nationalId }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="card-bottom">
+              <div class="salary-box">
+                <span class="label">Basic</span>
+                <span class="val">{{ emp.basicSalary ? (tenantSettings.currencySymbol() + ' ' + (emp.basicSalary | number:'1.0-0')) : '—' }}</span>
+              </div>
+              <div class="card-actions">
+                <a class="icon-btn" [routerLink]="['/hr/employees', emp.id]" title="View" (click)="$event.stopPropagation()">
+                  <i class="pi pi-eye"></i>
+                </a>
+                <a class="icon-btn" [routerLink]="['/hr/employees', emp.id, 'edit']" title="Edit" (click)="$event.stopPropagation()">
+                  <i class="pi pi-pencil"></i>
+                </a>
+                <button class="icon-btn text-danger" (click)="deleteEmployee(emp); $event.stopPropagation()" title="Delete">
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ── Pagination Controls ── -->
+    <div class="pagination-bar">
+      <div class="pagination-info">
+        <span class="showing-text">
+          Showing <strong>{{ showingStart() }}</strong> to <strong>{{ showingEnd() }}</strong> of <strong>{{ totalItems() }}</strong> employees
+        </span>
+        <div class="page-size-selector">
+          <span class="selector-label">Per page:</span>
+          <select [ngModel]="pageSize()" (ngModelChange)="onPageSizeChange($event)" class="page-size-select">
+            @for (size of pageSizeOptions; track size) {
+              <option [value]="size">{{ size }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="pagination-nav">
+        <button type="button" class="page-nav-btn" [disabled]="currentPage() === 1" (click)="firstPage()" title="First Page">
+          <i class="pi pi-angle-double-left"></i>
+        </button>
+        <button type="button" class="page-nav-btn" [disabled]="currentPage() === 1" (click)="prevPage()" title="Previous Page">
+          <i class="pi pi-angle-left"></i>
+        </button>
+
+        <div class="page-pills">
+          @for (p of pageNumbers(); track $index) {
+            @if (p === '...') {
+              <span class="ellipsis-pill">&hellip;</span>
+            } @else {
+              <button type="button" class="page-number-btn" [class.active]="currentPage() === p" (click)="goToPage(p)">
+                {{ p }}
+              </button>
+            }
+          }
+        </div>
+
+        <button type="button" class="page-nav-btn" [disabled]="currentPage() === totalPages()" (click)="nextPage()" title="Next Page">
+          <i class="pi pi-angle-right"></i>
+        </button>
+        <button type="button" class="page-nav-btn" [disabled]="currentPage() === totalPages()" (click)="lastPage()" title="Last Page">
+          <i class="pi pi-angle-double-right"></i>
+        </button>
+      </div>
+    </div>
+  }
+
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     Manage Departments Modal
+════════════════════════════════════════════════════════════════ -->
+@if (showManageDepts()) {
+  <div class="modal-overlay" (click)="closeManageModals()">
+    <div class="manage-modal" (click)="$event.stopPropagation()">
+      <div class="manage-modal-header">
+        <h2><i class="pi pi-building"></i> Manage Departments ({{ manageDepts().length }})</h2>
+        <button class="modal-close" (click)="closeManageModals()"><i class="pi pi-times"></i></button>
+      </div>
+
+      <div class="manage-modal-body">
+        <div class="manage-add-row">
+          <input class="manage-input" type="text" placeholder="New department name…" [ngModel]="newItemName()" (ngModelChange)="newItemName.set($event)" (keydown.enter)="addDept()" />
+          <button class="btn-primary btn-sm" (click)="addDept()"><i class="pi pi-plus"></i> Add</button>
+        </div>
+
+        <input class="manage-search" type="text" placeholder="Filter existing…" [ngModel]="manageQuery()" (ngModelChange)="manageQuery.set($event)" />
+
+        <div class="manage-list">
+          @for (item of filteredManageItems(manageDepts()); track item) {
+            <div class="manage-list-item">
+              <span>{{ item }}</span>
+              <button class="icon-btn delete-btn" (click)="removeDept(item)" title="Remove"><i class="pi pi-trash"></i></button>
+            </div>
+          }
+          @if (filteredManageItems(manageDepts()).length === 0) {
+            <p class="manage-empty">No departments match your search.</p>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ════════════════════════════════════════════════════════════════
+     Manage Designations Modal
+════════════════════════════════════════════════════════════════ -->
+@if (showManageDesigs()) {
+  <div class="modal-overlay" (click)="closeManageModals()">
+    <div class="manage-modal" (click)="$event.stopPropagation()">
+      <div class="manage-modal-header">
+        <h2><i class="pi pi-briefcase"></i> Manage Designations ({{ manageDesigs().length }})</h2>
+        <button class="modal-close" (click)="closeManageModals()"><i class="pi pi-times"></i></button>
+      </div>
+
+      <div class="manage-modal-body">
+        <div class="manage-add-row">
+          <input class="manage-input" type="text" placeholder="New designation name…" [ngModel]="newItemName()" (ngModelChange)="newItemName.set($event)" (keydown.enter)="addDesig()" />
+          <button class="btn-primary btn-sm" (click)="addDesig()"><i class="pi pi-plus"></i> Add</button>
+        </div>
+
+        <input class="manage-search" type="text" placeholder="Filter existing…" [ngModel]="manageQuery()" (ngModelChange)="manageQuery.set($event)" />
+
+        <div class="manage-list">
+          @for (item of filteredManageItems(manageDesigs()); track item) {
+            <div class="manage-list-item">
+              <span>{{ item }}</span>
+              <button class="icon-btn delete-btn" (click)="removeDesig(item)" title="Remove"><i class="pi pi-trash"></i></button>
+            </div>
+          }
+          @if (filteredManageItems(manageDesigs()).length === 0) {
+            <p class="manage-empty">No designations match your search.</p>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

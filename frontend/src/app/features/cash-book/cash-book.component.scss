@@ -1,0 +1,156 @@
+.cb-page {
+  padding: 16px;
+  min-height: 100%;
+  background: var(--bg-light);
+}
+
+.cb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cb-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.cb-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.summary-card {
+  padding: 16px;
+  border-radius: 10px;
+}
+
+.summary-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.summary-value {
+  margin-top: 6px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.ledger-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.ledger-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.ledger-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.cb-table {
+  width: 100%;
+  min-width: 720px;
+  font-size: 0.875rem;
+  border-collapse: collapse;
+}
+
+.cb-table th {
+  background: #f1f5f9;
+  text-align: left;
+  font-weight: 700;
+  padding: 10px 12px;
+}
+
+.cb-table th.num {
+  text-align: right;
+}
+
+.cb-table td {
+  padding: 10px 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.cb-table td.num {
+  text-align: right;
+}
+
+.cb-debit {
+  color: #059669;
+  font-weight: 500;
+}
+
+.cb-credit {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.cb-balance {
+  font-weight: 700;
+}
+
+.cb-footer {
+  background: #eff6ff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.cb-footer td {
+  border-top: 1px solid #dbeafe;
+}
+
+.cb-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px;
+}
+
+.progress-track {
+  height: 4px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--border);
+  margin-bottom: 20px;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 33%;
+  background: var(--primary);
+  animation: cb-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes cb-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}

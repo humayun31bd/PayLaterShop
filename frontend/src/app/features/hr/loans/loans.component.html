@@ -1,0 +1,298 @@
+<div class="loans-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-titles">
+      <h1 class="page-title">Loans & Salary Advances <app-help-link topic="hr-loans" /></h1>
+      <p class="page-subtitle">Manage company loans, salary advances, installment schedules, and payroll deductions</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary" (click)="openRequestDialog()">
+        <i class="pi pi-plus"></i>
+        <span>Request Loan / Advance</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Metrics Grid -->
+  <div class="kpi-grid">
+    <div class="kpi-card blue">
+      <div class="icon-box">
+        <i class="pi pi-wallet"></i>
+      </div>
+      <div class="content">
+        <span class="val">{{ tenantSettings.currencySymbol() }} {{ totalDisbursed() | number:'1.2-2' }}</span>
+        <span class="lbl">Total Approved / Disbursed</span>
+      </div>
+    </div>
+
+    <div class="kpi-card amber">
+      <div class="icon-box">
+        <i class="pi pi-money-bill"></i>
+      </div>
+      <div class="content">
+        <span class="val">{{ tenantSettings.currencySymbol() }} {{ totalOutstanding() | number:'1.2-2' }}</span>
+        <span class="lbl">Total Outstanding Balance</span>
+      </div>
+    </div>
+
+    <div class="kpi-card green">
+      <div class="icon-box">
+        <i class="pi pi-sync"></i>
+      </div>
+      <div class="content">
+        <span class="val">{{ activeLoansCount() }}</span>
+        <span class="lbl">Active Repayment Plans</span>
+      </div>
+    </div>
+
+    <div class="kpi-card purple">
+      <div class="icon-box">
+        <i class="pi pi-hourglass"></i>
+      </div>
+      <div class="content">
+        <span class="val">{{ pendingCount() }}</span>
+        <span class="lbl">Pending Approval</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Card -->
+  <div class="filter-card">
+    <div class="search-box">
+      <i class="pi pi-search search-icon"></i>
+      <input
+        type="text"
+        placeholder="Search employee, purpose or reason..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+
+    <div class="filter-controls">
+      <div class="filter-group">
+        <label>Employee:</label>
+        <select [ngModel]="selectedEmployeeId()" (ngModelChange)="onEmployeeFilterChange($event)" class="filter-select">
+          <option value="ALL">All Employees</option>
+          @for (emp of employees(); track emp.id) {
+            <option [value]="emp.id">{{ emp.firstName }} {{ emp.lastName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Status:</label>
+        <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" class="filter-select">
+          <option value="ALL">All Statuses</option>
+          <option value="PENDING">Pending</option>
+          <option value="APPROVED">Approved</option>
+          <option value="ACTIVE">Active</option>
+          <option value="COMPLETED">Completed</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table View -->
+  @if (isLoading()) {
+    <div class="loading-state">
+      <i class="pi pi-spin pi-spinner"></i>
+      <span>Loading loan records...</span>
+    </div>
+  } @else if (filteredRecords().length === 0) {
+    <div class="empty-state">
+      <i class="pi pi-money-bill empty-icon"></i>
+      <h3>No loan records found</h3>
+      <p>No loan or salary advance records match your criteria. Click "Request Loan / Advance" to add an application.</p>
+      <button class="btn-primary" (click)="openRequestDialog()">Request Loan / Advance</button>
+    </div>
+  } @else {
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Loan Amount</th>
+            <th>Monthly Installment</th>
+            <th>Remaining Balance</th>
+            <th>Repayment Progress</th>
+            <th>Reason / Purpose</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rec of filteredRecords(); track rec.id) {
+            <tr>
+              <td>
+                <div class="emp-cell">
+                  <span class="name">{{ getEmployeeName(rec.employeeId, rec) }}</span>
+                  <span class="sub">{{ getEmployeeDept(rec.employeeId) }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="amount-val">{{ tenantSettings.currencySymbol() }} {{ +rec.amount | number:'1.2-2' }}</span>
+              </td>
+              <td>
+                <span class="installment-badge">{{ tenantSettings.currencySymbol() }} {{ +rec.monthlyInstallment | number:'1.2-2' }} / mo</span>
+              </td>
+              <td>
+                <span class="remaining-val" [class.paid-off]="+rec.remainingAmount === 0">
+                  {{ tenantSettings.currencySymbol() }} {{ +rec.remainingAmount | number:'1.2-2' }}
+                </span>
+              </td>
+              <td>
+                <div class="progress-container">
+                  <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" [style.width.%]="getRepaymentProgress(rec)"></div>
+                  </div>
+                  <span class="progress-text">{{ getRepaymentProgress(rec) }}%</span>
+                </div>
+              </td>
+              <td>
+                <span class="reason-text" [title]="rec.reason || ''">{{ rec.reason || '—' }}</span>
+              </td>
+              <td>
+                <span class="date-val">{{ rec.createdAt | date:'mediumDate' }}</span>
+              </td>
+              <td>
+                <span class="status-chip" [attr.data-status]="rec.status">
+                  {{ rec.status }}
+                </span>
+              </td>
+              <td class="text-right">
+                <button class="btn-table-action" (click)="openStatusDialog(rec)" title="Update Status">
+                  <i class="pi pi-pencil"></i>
+                  <span>Status</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- Request Loan Modal -->
+  @if (showRequestDialog()) {
+    <div class="modal-overlay" (click)="showRequestDialog.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-titles">
+            <h2 class="modal-title">Request Loan / Salary Advance</h2>
+            <p class="modal-subtitle">Submit application for advance financing with scheduled payroll deductions</p>
+          </div>
+          <button class="close-btn" (click)="showRequestDialog.set(false)">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+
+        <form [formGroup]="loanForm" (ngSubmit)="submitLoanRequest()">
+          <div class="modal-body">
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label>Employee <span class="required">*</span></label>
+                <select formControlName="employeeId">
+                  @for (emp of employees(); track emp.id) {
+                    <option [value]="emp.id">{{ emp.firstName }} {{ emp.lastName }} ({{ emp.departmentName || 'General' }})</option>
+                  }
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Total Loan Amount ({{ tenantSettings.currencySymbol() }}) <span class="required">*</span></label>
+                <input type="number" step="50" min="1" formControlName="amount" placeholder="e.g. 5000" />
+                <span class="field-hint">Total principal to disburse</span>
+              </div>
+
+              <div class="form-group">
+                <label>Monthly Installment ({{ tenantSettings.currencySymbol() }}) <span class="required">*</span></label>
+                <input type="number" step="50" min="1" formControlName="monthlyInstallment" placeholder="e.g. 500" />
+                <span class="field-hint">Deducted from monthly payroll</span>
+              </div>
+
+              <div class="form-group full-width">
+                <label>Reason / Purpose <span class="required">*</span></label>
+                <textarea rows="3" formControlName="reason" placeholder="State reason (e.g. Emergency family expense, Education, Housing deposit)..."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-cancel" (click)="showRequestDialog.set(false)">Cancel</button>
+            <button type="submit" class="btn-submit" [disabled]="isSaving()">
+              @if (isSaving()) {
+                <i class="pi pi-spin pi-spinner"></i>
+                <span>Submitting...</span>
+              } @else {
+                <i class="pi pi-check"></i>
+                <span>Submit Request</span>
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Update Status Modal -->
+  @if (showStatusDialog() && selectedRecord(); as rec) {
+    <div class="modal-overlay" (click)="showStatusDialog.set(false)">
+      <div class="modal-card small" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-titles">
+            <h2 class="modal-title">Update Loan Status</h2>
+            <p class="modal-subtitle">Application for {{ getEmployeeName(rec.employeeId, rec) }}</p>
+          </div>
+          <button class="close-btn" (click)="showStatusDialog.set(false)">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+
+        <form [formGroup]="statusForm" (ngSubmit)="submitStatusUpdate()">
+          <div class="modal-body">
+            <div class="request-summary-box">
+              <div class="summary-line">
+                <strong>Total Amount:</strong> <span>{{ tenantSettings.currencySymbol() }} {{ +rec.amount | number:'1.2-2' }}</span>
+              </div>
+              <div class="summary-line">
+                <strong>Installment:</strong> <span>{{ tenantSettings.currencySymbol() }} {{ +rec.monthlyInstallment | number:'1.2-2' }} / month</span>
+              </div>
+              <div class="summary-line">
+                <strong>Remaining:</strong> <span>{{ tenantSettings.currencySymbol() }} {{ +rec.remainingAmount | number:'1.2-2' }}</span>
+              </div>
+              <div class="summary-line">
+                <strong>Reason:</strong> <span>{{ rec.reason || 'N/A' }}</span>
+              </div>
+            </div>
+
+            <div class="form-group full-width" style="margin-top: 1.25rem;">
+              <label>Status / Approval Decision <span class="required">*</span></label>
+              <select formControlName="status">
+                <option value="PENDING">PENDING (Awaiting Approval)</option>
+                <option value="APPROVED">APPROVED (Approved for Disbursement)</option>
+                <option value="ACTIVE">ACTIVE (In Active Payroll Repayment)</option>
+                <option value="COMPLETED">COMPLETED (Fully Paid Off)</option>
+                <option value="REJECTED">REJECTED (Application Declined)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-cancel" (click)="showStatusDialog.set(false)">Cancel</button>
+            <button type="submit" class="btn-submit" [disabled]="isSaving()">
+              @if (isSaving()) {
+                <i class="pi pi-spin pi-spinner"></i>
+                <span>Saving...</span>
+              } @else {
+                <i class="pi pi-check"></i>
+                <span>Confirm Status</span>
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

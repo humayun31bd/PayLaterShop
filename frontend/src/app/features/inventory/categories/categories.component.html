@@ -1,0 +1,404 @@
+<div class="categories-page">
+  @if (toast()) {
+    <div class="cat-toast" [class]="'toast-' + toast()!.type">
+      <i [class]="toast()?.type === 'success' ? 'pi pi-check-circle' : toast()?.type === 'error' ? 'pi pi-exclamation-triangle' : 'pi pi-info-circle'"></i>
+      <span>{{ toast()?.message }}</span>
+      <button type="button" class="toast-close" (click)="toast.set(null)" aria-label="Dismiss">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+  }
+
+  <header class="page-header">
+    <div class="header-left">
+      <div class="icon-box"><i class="pi pi-tags"></i></div>
+      <div>
+        <div class="title-row">
+          <a routerLink="/inventory" class="crumb">Inventory</a>
+          <span class="crumb-sep">/</span>
+          <h1>{{ activeTab() === 'subcategories' ? 'Sub Categories' : 'Product Categories' }}</h1>
+          <span class="count-pill">{{ activeTab() === 'subcategories' ? totalSubCategories() : totalCategories() }}</span>
+        </div>
+        <p class="subtitle">{{ activeTab() === 'subcategories' ? 'الفئات الفرعية' : 'تصنيفات المنتجات' }}</p>
+      </div>
+    </div>
+    <div class="tab-switch">
+      <button type="button" [class.active]="activeTab() === 'categories'" (click)="switchTab('categories')">
+        <i class="pi pi-tags"></i>
+        Categories
+        <span class="tab-count">{{ totalCategories() }}</span>
+      </button>
+      <button type="button" [class.active]="activeTab() === 'subcategories'" (click)="switchTab('subcategories')">
+        <i class="pi pi-sitemap"></i>
+        Sub-Categories
+        <span class="tab-count">{{ totalSubCategories() }}</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-icon green"><i class="pi pi-tags"></i></div>
+      <div>
+        <span class="kpi-label">Total Categories</span>
+        <strong>{{ totalCategories() }}</strong>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon teal"><i class="pi pi-sitemap"></i></div>
+      <div>
+        <span class="kpi-label">Sub-Categories</span>
+        <strong>{{ totalSubCategories() }}</strong>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon blue"><i class="pi pi-box"></i></div>
+      <div>
+        <span class="kpi-label">Catalog Mapped</span>
+        <strong>{{ totalProductsMapped() }}</strong>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon amber"><i class="pi pi-chart-pie"></i></div>
+      <div>
+        <span class="kpi-label">Utilized</span>
+        <strong>{{ activeCategoriesCount() }} / {{ totalCategories() }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <i class="pi pi-search"></i>
+      <input
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        [placeholder]="activeTab() === 'categories' ? 'Search categories...' : 'Search sub-categories...'"
+      />
+    </div>
+    @if (activeTab() === 'subcategories') {
+      <select [ngModel]="selectedParentFilter()" (ngModelChange)="selectedParentFilter.set($event)">
+        <option value="ALL">All parents ({{ totalSubCategories() }})</option>
+        @for (cat of categories(); track cat.id) {
+          <option [value]="cat.id">{{ cat.name }} ({{ categorySubCategoryCounts()[cat.id] || 0 }})</option>
+        }
+      </select>
+    }
+    <div class="view-toggle">
+      <button type="button" [class.active]="isGridView()" (click)="isGridView.set(true)" title="Cards"><i class="pi pi-th-large"></i></button>
+      <button type="button" [class.active]="!isGridView()" (click)="isGridView.set(false)" title="Table"><i class="pi pi-list"></i></button>
+    </div>
+    <button type="button" class="action-btn" (click)="downloadTemplate()" title="Template"><i class="pi pi-file-excel"></i></button>
+    <button type="button" class="action-btn" (click)="openImportCsvModal()" title="Import"><i class="pi pi-upload"></i></button>
+    <button type="button" class="action-btn" (click)="exportToCsv()" title="Export"><i class="pi pi-download"></i></button>
+    <button type="button" class="action-btn" (click)="loadData()" title="Refresh"><i class="pi pi-refresh" [class.pi-spin]="isLoading()"></i></button>
+    @if (activeTab() === 'categories') {
+      <button type="button" class="btn-ghost" (click)="openBatchAddCategory()">Batch Add</button>
+      <button type="button" class="btn-primary" (click)="openAddCategory()"><i class="pi pi-plus"></i> Add Category</button>
+    } @else {
+      <button type="button" class="btn-ghost" (click)="openBatchAddSubCategory(selectedParentFilter() !== 'ALL' ? selectedParentFilter() : undefined)">Batch Add</button>
+      <button type="button" class="btn-primary" (click)="openAddSubCategory(selectedParentFilter() !== 'ALL' ? selectedParentFilter() : undefined)"><i class="pi pi-plus"></i> Add Sub-Category</button>
+    }
+  </div>
+
+  @if (isLoading()) {
+    <div class="empty">Loading catalog taxonomy...</div>
+  } @else if (activeTab() === 'categories') {
+    @if (filteredCategories().length === 0) {
+      <div class="empty">
+        <i class="pi pi-tags"></i>
+        <h3>No Categories Found</h3>
+        <p>{{ searchQuery() ? 'No categories match your search.' : 'No product categories have been configured yet.' }}</p>
+        @if (searchQuery()) {
+          <button type="button" class="btn-ghost" (click)="searchQuery.set('')">Clear Search</button>
+        } @else {
+          <button type="button" class="btn-primary" (click)="openAddCategory()">Create First Category</button>
+        }
+      </div>
+    } @else if (isGridView()) {
+      <div class="card-grid">
+        @for (cat of filteredCategories(); track cat.id) {
+          <article class="item-card" [attr.data-theme]="getCategoryTheme(cat.name)">
+            <div class="card-banner">
+              <span class="id-chip">#{{ cat.id.slice(0, 6) }}</span>
+              <div class="card-actions">
+                <button type="button" (click)="openEditCategory(cat)" title="Edit"><i class="pi pi-pencil"></i></button>
+                <button type="button" class="danger" (click)="confirmDeleteCategory(cat)" title="Delete"><i class="pi pi-trash"></i></button>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3>{{ cat.name }}</h3>
+              <p>{{ cat.description || 'No description provided.' }}</p>
+            </div>
+            <div class="card-footer">
+              <button type="button" class="chip teal" (click)="viewSubCategoriesOf(cat.id)">
+                <i class="pi pi-sitemap"></i> {{ categorySubCategoryCounts()[cat.id] || 0 }} sub
+              </button>
+              <span class="chip blue"><i class="pi pi-box"></i> {{ categoryProductCounts()[cat.id] || 0 }} items</span>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Category</th>
+              <th>Description</th>
+              <th>Sub-Categories</th>
+              <th>Products</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cat of filteredCategories(); track cat.id; let idx = $index) {
+              <tr>
+                <td>{{ idx + 1 }}</td>
+                <td class="name">{{ cat.name }}</td>
+                <td>{{ cat.description || '—' }}</td>
+                <td><button type="button" class="link-btn" (click)="viewSubCategoriesOf(cat.id)">{{ categorySubCategoryCounts()[cat.id] || 0 }}</button></td>
+                <td>{{ categoryProductCounts()[cat.id] || 0 }}</td>
+                <td class="row-actions">
+                  <button type="button" class="link-btn" (click)="openBatchAddSubCategory(cat.id)">+ Sub</button>
+                  <button type="button" class="icon-btn" (click)="openEditCategory(cat)" title="Edit"><i class="pi pi-pencil"></i></button>
+                  <button type="button" class="icon-btn danger" (click)="confirmDeleteCategory(cat)" title="Delete"><i class="pi pi-trash"></i></button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else {
+    @if (filteredSubCategories().length === 0) {
+      <div class="empty">
+        <i class="pi pi-sitemap"></i>
+        <h3>No Sub-Categories Found</h3>
+        <p>{{ searchQuery() ? 'No sub-categories match your search.' : 'No sub-categories have been configured for the selected parent.' }}</p>
+        <button type="button" class="btn-primary" (click)="openAddSubCategory(selectedParentFilter() !== 'ALL' ? selectedParentFilter() : undefined)">Create Sub-Category</button>
+      </div>
+    } @else if (isGridView()) {
+      <div class="card-grid">
+        @for (sub of filteredSubCategories(); track sub.id) {
+          @let parentCat = categoryMap()[sub.categoryId];
+          <article class="item-card sub-card">
+            <div class="card-body">
+              <div class="card-top">
+                <span class="chip green"><i class="pi pi-tags"></i> {{ parentCat?.name || 'Unassigned' }}</span>
+                <div class="card-actions">
+                  <button type="button" (click)="openEditSubCategory(sub)" title="Edit"><i class="pi pi-pencil"></i></button>
+                  <button type="button" class="danger" (click)="confirmDeleteSubCategory(sub)" title="Delete"><i class="pi pi-trash"></i></button>
+                </div>
+              </div>
+              <h3>{{ sub.name }}</h3>
+              <p>{{ sub.description || 'No description provided.' }}</p>
+            </div>
+            <div class="card-footer">
+              <span class="mono">{{ sub.id.slice(0, 8) }}</span>
+              <span class="chip blue"><i class="pi pi-box"></i> {{ subCategoryProductCounts()[sub.id] || 0 }} items</span>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Sub-Category</th>
+              <th>Parent</th>
+              <th>Description</th>
+              <th>Products</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (sub of filteredSubCategories(); track sub.id; let idx = $index) {
+              @let parentCat = categoryMap()[sub.categoryId];
+              <tr>
+                <td>{{ idx + 1 }}</td>
+                <td class="name">{{ sub.name }}</td>
+                <td>{{ parentCat?.name || 'Unknown' }}</td>
+                <td>{{ sub.description || '—' }}</td>
+                <td>{{ subCategoryProductCounts()[sub.id] || 0 }}</td>
+                <td class="row-actions">
+                  <button type="button" class="icon-btn" (click)="openEditSubCategory(sub)" title="Edit"><i class="pi pi-pencil"></i></button>
+                  <button type="button" class="icon-btn danger" (click)="confirmDeleteSubCategory(sub)" title="Delete"><i class="pi pi-trash"></i></button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>
+
+@if (showCategoryModal()) {
+  <div class="modal-backdrop" (click)="showCategoryModal.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2>{{ editingCategory() ? 'Edit Category' : 'New Category' }}</h2>
+        <button type="button" class="icon-btn" (click)="showCategoryModal.set(false)" aria-label="Close"><i class="pi pi-times"></i></button>
+      </div>
+      <label>Category Name *
+        <input type="text" [(ngModel)]="categoryForm.name" placeholder="e.g. Beverages" />
+      </label>
+      <label>Description
+        <textarea [(ngModel)]="categoryForm.description" rows="3" placeholder="Optional notes"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" (click)="showCategoryModal.set(false)">Cancel</button>
+        <button type="button" class="btn-primary" [disabled]="isSubmitting() || !categoryForm.name.trim()" (click)="saveCategory()">
+          {{ editingCategory() ? 'Save Changes' : 'Create Category' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showBatchCategoryModal()) {
+  <div class="modal-backdrop" (click)="showBatchCategoryModal.set(false)">
+    <div class="modal modal-wide" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2>Batch Add Categories</h2>
+        <button type="button" class="icon-btn" (click)="showBatchCategoryModal.set(false)" aria-label="Close"><i class="pi pi-times"></i></button>
+      </div>
+      @for (row of batchCategoryRows(); track $index; let idx = $index) {
+        <div class="batch-row">
+          <span>{{ idx + 1 }}</span>
+          <input type="text" [(ngModel)]="row.name" placeholder="Category name *" />
+          <input type="text" [(ngModel)]="row.description" placeholder="Description" />
+          @if (batchCategoryRows().length > 1) {
+            <button type="button" class="icon-btn danger" (click)="removeBatchCategoryRow(idx)"><i class="pi pi-trash"></i></button>
+          }
+        </div>
+      }
+      <button type="button" class="btn-ghost" (click)="addBatchCategoryRow()">+ Add row</button>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" (click)="showBatchCategoryModal.set(false)">Cancel</button>
+        <button type="button" class="btn-primary" [disabled]="isSubmitting()" (click)="saveBatchCategories()">Save All</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showSubCategoryModal()) {
+  <div class="modal-backdrop" (click)="showSubCategoryModal.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2>{{ editingSubCategory() ? 'Edit Sub-Category' : 'New Sub-Category' }}</h2>
+        <button type="button" class="icon-btn" (click)="showSubCategoryModal.set(false)" aria-label="Close"><i class="pi pi-times"></i></button>
+      </div>
+      <label>Parent Category *
+        <select [(ngModel)]="subCategoryForm.categoryId">
+          <option value="" disabled>Select parent...</option>
+          @for (cat of categories(); track cat.id) {
+            <option [value]="cat.id">{{ cat.name }}</option>
+          }
+        </select>
+      </label>
+      <label>Sub-Category Name *
+        <input type="text" [(ngModel)]="subCategoryForm.name" placeholder="e.g. Hot Drinks" />
+      </label>
+      <label>Description
+        <textarea [(ngModel)]="subCategoryForm.description" rows="3"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" (click)="showSubCategoryModal.set(false)">Cancel</button>
+        <button type="button" class="btn-primary" [disabled]="isSubmitting() || !subCategoryForm.name.trim() || !subCategoryForm.categoryId" (click)="saveSubCategory()">
+          {{ editingSubCategory() ? 'Save Changes' : 'Create Sub-Category' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showBatchSubCategoryModal()) {
+  <div class="modal-backdrop" (click)="showBatchSubCategoryModal.set(false)">
+    <div class="modal modal-wide" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2>Batch Add Sub-Categories</h2>
+        <button type="button" class="icon-btn" (click)="showBatchSubCategoryModal.set(false)" aria-label="Close"><i class="pi pi-times"></i></button>
+      </div>
+      <label>Parent Category *
+        <select [ngModel]="batchSubCategoryParentId()" (ngModelChange)="batchSubCategoryParentId.set($event)">
+          <option value="" disabled>Choose parent...</option>
+          @for (cat of categories(); track cat.id) {
+            <option [value]="cat.id">{{ cat.name }}</option>
+          }
+        </select>
+      </label>
+      @for (row of batchSubCategoryRows(); track $index; let idx = $index) {
+        <div class="batch-row">
+          <span>{{ idx + 1 }}</span>
+          <input type="text" [(ngModel)]="row.name" placeholder="Sub-category name *" />
+          <input type="text" [(ngModel)]="row.description" placeholder="Description" />
+          @if (batchSubCategoryRows().length > 1) {
+            <button type="button" class="icon-btn danger" (click)="removeBatchSubCategoryRow(idx)"><i class="pi pi-trash"></i></button>
+          }
+        </div>
+      }
+      <button type="button" class="btn-ghost" (click)="addBatchSubCategoryRow()">+ Add row</button>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" (click)="showBatchSubCategoryModal.set(false)">Cancel</button>
+        <button type="button" class="btn-primary" [disabled]="isSubmitting() || !batchSubCategoryParentId()" (click)="saveBatchSubCategories()">Save All</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showDeleteModal() && deleteTarget()) {
+  <div class="modal-backdrop" (click)="showDeleteModal.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h2>Delete {{ deleteTarget()?.type === 'category' ? 'Category' : 'Sub-Category' }}?</h2>
+      <p class="modal-sub">{{ deleteTarget()?.name }}</p>
+      @if (deleteTarget()?.type === 'category') {
+        <p class="modal-sub">{{ deleteTarget()?.subCount || 0 }} sub-categories, {{ deleteTarget()?.productCount || 0 }} products linked.</p>
+      }
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" (click)="showDeleteModal.set(false)">Cancel</button>
+        <button type="button" class="btn-danger" [disabled]="isSubmitting()" (click)="executeDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showCsvImportModal()) {
+  <div class="modal-backdrop" (click)="showCsvImportModal.set(false)">
+    <div class="modal modal-wide" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2>Import Categories from CSV</h2>
+        <button type="button" class="icon-btn" (click)="showCsvImportModal.set(false)" aria-label="Close"><i class="pi pi-times"></i></button>
+      </div>
+      <p class="modal-sub">{{ csvFileName() || 'Column 1 = Name, Column 2 = Description' }}</p>
+      <input type="file" accept=".csv" (change)="onCsvFileChange($event)" #csvFileInput hidden />
+      <div class="modal-actions left">
+        <button type="button" class="btn-ghost" (click)="csvFileInput.click()">Select CSV</button>
+        <button type="button" class="btn-ghost" (click)="downloadTemplate()">Download sample</button>
+      </div>
+      @if (csvRowsToImport().length > 0) {
+        <div class="table-wrap compact">
+          <table>
+            <thead><tr><th>#</th><th>Name</th><th>Description</th></tr></thead>
+            <tbody>
+              @for (r of csvRowsToImport(); track $index; let idx = $index) {
+                <tr><td>{{ idx + 1 }}</td><td>{{ r.name }}</td><td>{{ r.description || '—' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" (click)="showCsvImportModal.set(false)">Cancel</button>
+        <button type="button" class="btn-primary" [disabled]="isImporting() || csvRowsToImport().length === 0" (click)="executeCsvImport()">
+          Import {{ csvRowsToImport().length }} Categories
+        </button>
+      </div>
+    </div>
+  </div>
+}

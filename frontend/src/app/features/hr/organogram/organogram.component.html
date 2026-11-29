@@ -1,0 +1,110 @@
+<div class="orgchart-container">
+
+  <!-- ── Header ── -->
+  <div class="page-header">
+    <div class="header-titles">
+      <h1 class="page-title"><i class="pi pi-sitemap"></i> Organogram</h1>
+      <p class="page-subtitle">Company org-chart — reporting hierarchy across all departments</p>
+    </div>
+    <div class="header-actions">
+      <div class="search-wrap">
+        <i class="pi pi-search"></i>
+        <input type="text" placeholder="Search by name, role, dept…" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" />
+        @if (searchQuery()) {
+          <button class="clear-btn" (click)="searchQuery.set('')"><i class="pi pi-times"></i></button>
+        }
+      </div>
+      <button class="btn-sm-outline" (click)="expandAll()"><i class="pi pi-plus-circle"></i> Expand All</button>
+      <button class="btn-sm-outline" (click)="collapseAll()"><i class="pi pi-minus-circle"></i> Collapse</button>
+      <a class="btn-sm-outline" routerLink="/hr/employees"><i class="pi pi-arrow-left"></i> Back</a>
+    </div>
+  </div>
+
+  <!-- ── Stats ── -->
+  @if (!isLoading() && !loadError()) {
+    <div class="stats-bar">
+      <div class="stat-chip"><i class="pi pi-users"></i> {{ totalEmployees() }} Employees</div>
+      <div class="stat-chip"><i class="pi pi-building"></i> {{ departments() }} Departments</div>
+      @if (searchQuery()) {
+        <div class="stat-chip highlight-chip"><i class="pi pi-search"></i> {{ flatList().size }} match(es) for "{{ searchQuery() }}"</div>
+      }
+    </div>
+  }
+
+  <!-- ── States ── -->
+  @if (isLoading()) {
+    <div class="center-state">
+      <i class="pi pi-spin pi-spinner"></i>
+      <span>Building org chart…</span>
+    </div>
+  } @else if (loadError()) {
+    <div class="center-state error-state">
+      <i class="pi pi-exclamation-triangle"></i>
+      <span>{{ loadError() }}</span>
+    </div>
+  } @else if (orgTree().length === 0) {
+    <div class="center-state">
+      <i class="pi pi-users"></i>
+      <h3>No employees found</h3>
+      <a class="btn-primary" routerLink="/hr/employees/new">Add First Employee</a>
+    </div>
+  } @else {
+
+    <!-- ── Tree ── -->
+    <div class="tree-wrap">
+      <ng-container *ngTemplateOutlet="nodeList; context: { $implicit: orgTree(), depth: 0 }"></ng-container>
+    </div>
+  }
+
+</div>
+
+<!-- ════════════════════════════════════════
+     Recursive node template
+════════════════════════════════════════ -->
+<ng-template #nodeList let-nodes let-depth="depth">
+  <ul class="tree-ul" [class.root-ul]="depth === 0">
+    @for (node of nodes; track node.employee.id) {
+      <li class="tree-li">
+
+        <!-- Node Card -->
+        <div
+          class="org-card"
+          [class.highlighted]="isHighlighted(node.employee.id)"
+          [class.has-children]="node.children.length > 0"
+        >
+          <!-- Avatar -->
+          <div class="org-avatar" [style.background]="avatarBg(node.employee)">
+            @if (node.employee.profilePicture) {
+              <img [src]="node.employee.profilePicture" [alt]="node.employee.firstName" class="org-avatar-img" />
+            } @else {
+              {{ initials(node.employee) }}
+            }
+          </div>
+
+          <!-- Info -->
+          <div class="org-info">
+            <a class="org-name" [routerLink]="['/hr/employees', node.employee.id]">
+              {{ node.employee.firstName }} {{ node.employee.lastName }}
+            </a>
+            <span class="org-role">{{ node.employee.designationName || 'Staff' }}</span>
+            <span class="org-dept">{{ node.employee.departmentName || 'General' }}</span>
+            <span class="org-status" [class]="statusClass(node.employee.status)">{{ node.employee.status }}</span>
+          </div>
+
+          <!-- Expand toggle -->
+          @if (node.children.length > 0) {
+            <button class="expand-btn" (click)="toggleExpand(node.employee.id)" [title]="isExpanded(node.employee.id) ? 'Collapse' : 'Expand'">
+              <i class="pi" [class.pi-chevron-down]="isExpanded(node.employee.id)" [class.pi-chevron-right]="!isExpanded(node.employee.id)"></i>
+              <span class="child-count">{{ node.children.length }}</span>
+            </button>
+          }
+        </div>
+
+        <!-- Children (recursive) -->
+        @if (node.children.length > 0 && isExpanded(node.employee.id)) {
+          <ng-container *ngTemplateOutlet="nodeList; context: { $implicit: node.children, depth: depth + 1 }"></ng-container>
+        }
+      </li>
+    }
+  </ul>
+</ng-template>

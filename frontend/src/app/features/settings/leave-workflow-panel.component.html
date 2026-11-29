@@ -1,0 +1,145 @@
+<div class="settings-panel">
+  <div class="panel-toolbar">
+    <div>
+      <h1 class="page-title">{{ title() }}</h1>
+      <p class="page-subtitle">Define who approves {{ kind() === 'voucher' ? 'vouchers before they post to the ledger' : noun() + ' applications' }}, in which order, and who is notified after the decision.</p>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" class="btn-secondary" (click)="resetDefaults()" [disabled]="isLoading()">Reset to Default</button>
+    </div>
+  </div>
+
+  @if (bannerError()) { <div class="alert error" role="alert">{{ bannerError() }}</div> }
+  @if (bannerSuccess()) { <div class="alert success" role="status">{{ bannerSuccess() }}</div> }
+
+  @if (isLoading()) {
+    <div class="loading-banner"><i class="pi pi-spin pi-spinner"></i> Loading {{ noun() }} workflow...</div>
+  } @else {
+    <section class="card">
+      <label class="lw-check">
+        <input type="checkbox" [ngModel]="enabled()" (ngModelChange)="enabled.set($event)" />
+        @if (kind() === 'loan') {
+          <span><strong>Use this approval workflow for all new loans</strong>. When off, each loan type's own approval path (Benefits &gt; Loan Policies) is used. Loans already in progress keep the levels they started with.</span>
+        } @else if (kind() === 'voucher') {
+          <span><strong>Require approval before vouchers post</strong>. Manual vouchers (PV, RV, CV, JV) wait in Voucher Approval and reach the ledger only after the last level approves. The maker can never approve their own voucher. System postings (invoices, payroll, year-end) are not affected. When off, vouchers post directly.</span>
+        } @else {
+          <span><strong>Use multi-level approval</strong>. When off, only an administrator approves leave directly.</span>
+        }
+      </label>
+    </section>
+
+    <section class="card">
+      <h2 class="lw-h2"><i class="pi pi-sitemap"></i> Approval Levels</h2>
+      <p class="page-subtitle">Each level must approve before the next one is asked. Any level can reject, which ends the request.</p>
+
+      <ol class="lw-steps">
+        @for (s of steps(); track $index; let i = $index) {
+          <li class="lw-step">
+            <span class="lw-num" aria-hidden="true">{{ i + 1 }}</span>
+            <div class="lw-fields">
+              <div class="form-group">
+                <label [for]="'lw-label-' + i">Level name</label>
+                <input [id]="'lw-label-' + i" type="text" maxlength="60" [ngModel]="s.label" (ngModelChange)="patchStep(i, { label: $event })" />
+              </div>
+              <div class="form-group">
+                <label [for]="'lw-type-' + i">Approved by</label>
+                <select [id]="'lw-type-' + i" [ngModel]="s.approverType" (ngModelChange)="patchStep(i, { approverType: $event })">
+                  @for (t of approverTypes; track t.value) {
+                    <option [value]="t.value">{{ t.label }}</option>
+                  }
+                </select>
+                <small class="lw-hint">{{ approverHint(s.approverType) }}</small>
+              </div>
+              @if (s.approverType === 'EMPLOYEE') {
+                <div class="form-group">
+                  <label [for]="'lw-emp-' + i">Employee</label>
+                  <select [id]="'lw-emp-' + i" [ngModel]="s.approverId ?? ''" (ngModelChange)="patchStep(i, { approverId: $event })">
+                    <option value="">Select employee...</option>
+                    @for (e of employees(); track e.id) {
+                      <option [value]="e.id">{{ empLabel(e) }}</option>
+                    }
+                  </select>
+                </div>
+              } @else if (s.approverType === 'USER') {
+                <div class="form-group">
+                  <label [for]="'lw-user-' + i">User</label>
+                  <select [id]="'lw-user-' + i" [ngModel]="s.approverId ?? ''" (ngModelChange)="patchStep(i, { approverId: $event })">
+                    <option value="">Select user...</option>
+                    @for (u of users(); track u.id) {
+                      <option [value]="u.id">{{ u.email }} ({{ u.role === 'TENANT_ADMIN' ? 'Admin' : 'User' }})</option>
+                    }
+                  </select>
+                </div>
+              } @else if (s.approverType === 'ROLE') {
+                <div class="form-group">
+                  <label [for]="'lw-role-' + i">Role</label>
+                  <select [id]="'lw-role-' + i" [ngModel]="s.role ?? 'TENANT_ADMIN'" (ngModelChange)="patchStep(i, { role: $event })">
+                    @for (r of roles; track r) {
+                      <option [value]="r">{{ r === 'TENANT_ADMIN' ? 'Administrator' : 'Standard User' }}</option>
+                    }
+                  </select>
+                </div>
+              }
+            </div>
+            <div class="row-actions">
+              <button type="button" class="icon-btn" (click)="moveStep(i, -1)" [disabled]="i === 0" aria-label="Move level up"><i class="pi pi-arrow-up"></i></button>
+              <button type="button" class="icon-btn" (click)="moveStep(i, 1)" [disabled]="i === steps().length - 1" aria-label="Move level down"><i class="pi pi-arrow-down"></i></button>
+              <button type="button" class="icon-btn danger" (click)="removeStep(i)" aria-label="Remove level"><i class="pi pi-trash"></i></button>
+            </div>
+          </li>
+        } @empty {
+          <li class="lw-hint">No levels. {{ kind() === 'leave' ? 'Administrators approve leave directly.' : 'Add at least one level, or turn the workflow off.' }}</li>
+        }
+      </ol>
+      <button type="button" class="btn-secondary" (click)="addStep()" [disabled]="steps().length >= 6">
+        <i class="pi pi-plus"></i> Add Approval Level
+      </button>
+    </section>
+
+    <section class="card">
+      <h2 class="lw-h2"><i class="pi pi-bell"></i> Notifications</h2>
+      <p class="page-subtitle">Approvers are always notified when a request reaches their level. Notifications appear in-app and are emailed when SMTP is configured.</p>
+
+      <label class="lw-check">
+        <input type="checkbox" [ngModel]="notifyApplicant()" (ngModelChange)="notifyApplicant.set($event)" />
+        <span>Notify the {{ kind() === 'voucher' ? 'maker (who created the voucher)' : 'applicant' }} on submission, each approval and the final decision</span>
+      </label>
+      <label class="lw-check">
+        <input type="checkbox" [ngModel]="notifyApproversOnFinal()" (ngModelChange)="notifyApproversOnFinal.set($event)" />
+        <span>Notify earlier approvers and the line manager when the request is finally approved or rejected</span>
+      </label>
+
+      <div class="form-group" style="margin-top: 1rem;">
+        <label for="lw-notify-emp">Also notify these people after a final decision (e.g. HR, payroll, team lead)</label>
+        <div class="lw-row">
+          <select id="lw-notify-emp" [ngModel]="addNotifyEmployeeId()" (ngModelChange)="addNotifyEmployeeId.set($event)">
+            <option value="">Select employee...</option>
+            @for (e of employees(); track e.id) {
+              <option [value]="e.id">{{ empLabel(e) }}</option>
+            }
+          </select>
+          <button type="button" class="btn-secondary" (click)="addNotifyEmployee()" [disabled]="!addNotifyEmployeeId()">Add</button>
+        </div>
+        <div class="lw-chips">
+          @for (e of notifyEmployees(); track e.id) {
+            <span class="lw-chip">
+              {{ e.firstName }} {{ e.lastName }}
+              <button type="button" (click)="removeNotifyEmployee(e.id)" [attr.aria-label]="'Remove ' + e.firstName"><i class="pi pi-times"></i></button>
+            </span>
+          }
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="lw-emails">Extra email addresses (comma separated)</label>
+        <input id="lw-emails" type="text" placeholder="hr@company.com, payroll@company.com" [ngModel]="notifyEmailsText()" (ngModelChange)="notifyEmailsText.set($event)" />
+      </div>
+    </section>
+
+    <div class="form-actions">
+      <button type="button" class="btn-primary" (click)="save()" [disabled]="isSaving()">
+        @if (isSaving()) { <i class="pi pi-spin pi-spinner"></i> } Save Workflow
+      </button>
+    </div>
+  }
+</div>

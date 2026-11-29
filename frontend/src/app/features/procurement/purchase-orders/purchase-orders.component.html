@@ -1,0 +1,183 @@
+<div class="proc-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Purchase Orders</h1>
+      <p class="page-subtitle">Issue, track and receive purchase orders sent to suppliers</p>
+    </div>
+    <div class="actions">
+      <p-button icon="pi pi-refresh" label="Refresh" [outlined]="true" size="small" (onClick)="load()" [loading]="loading()" />
+      <p-button icon="pi pi-download" label="Export CSV" [outlined]="true" size="small" (onClick)="exportCsv()" [disabled]="!filtered().length" />
+      <p-button icon="pi pi-plus" label="Issue PO" size="small" (onClick)="issueOpen.set(true)" />
+    </div>
+  </div>
+
+  @if (error(); as err) {
+    <div class="error-box" role="alert">
+      <span>Failed to load purchase orders: {{ err }}</span>
+      <p-button label="Retry" size="small" severity="danger" [outlined]="true" (onClick)="load()" />
+    </div>
+  }
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="icon-box" style="background: #eef2ff; color: #4338ca"><i class="pi pi-file"></i></div>
+      <div class="content"><span class="val">{{ totalCount() }}</span><span class="lbl">Total POs</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="icon-box" style="background: #dbeafe; color: #1d4ed8"><i class="pi pi-send"></i></div>
+      <div class="content"><span class="val">{{ issuedCount() }}</span><span class="lbl">Issued / Open</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="icon-box" style="background: #dcfce7; color: #15803d"><i class="pi pi-check-circle"></i></div>
+      <div class="content"><span class="val">{{ receivedCount() }}</span><span class="lbl">Received / Completed</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="icon-box" style="background: #fef3c7; color: #b45309"><i class="pi pi-clock"></i></div>
+      <div class="content"><span class="val">{{ tenantSettings.currencySymbol() }} {{ pendingValue() | number: '1.0-0' }}</span><span class="lbl">Pending Delivery Value</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="icon-box" style="background: #f1f5f9; color: #334155"><i class="pi pi-wallet"></i></div>
+      <div class="content"><span class="val">{{ tenantSettings.currencySymbol() }} {{ totalValue() | number: '1.0-0' }}</span><span class="lbl">Total Committed</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="filters">
+        <input
+          pInputText
+          class="search-input"
+          type="search"
+          aria-label="Search purchase orders"
+          placeholder="Search PO #, supplier or item..."
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+        <select class="native-input" aria-label="Status filter" [ngModel]="status()" (ngModelChange)="status.set($event)">
+          <option value="ALL">All Statuses</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ s }}</option>
+          }
+        </select>
+        <select class="native-input" aria-label="Supplier filter" [ngModel]="supplier()" (ngModelChange)="supplier.set($event)">
+          <option value="ALL">All Suppliers</option>
+          @for (s of supplierNames(); track s) {
+            <option [value]="s">{{ s }}</option>
+          }
+        </select>
+        <select class="native-input" aria-label="Date range filter" [ngModel]="dateRange()" (ngModelChange)="dateRange.set($event)">
+          @for (d of dateRanges; track d.value) {
+            <option [value]="d.value">{{ d.label }}</option>
+          }
+        </select>
+        @if (hasFilters()) {
+          <p-button label="Reset Filters" icon="pi pi-filter-slash" [text]="true" size="small" (onClick)="resetFilters()" />
+        }
+      </div>
+      <div class="filters">
+        <span class="muted">Showing <strong>{{ filtered().length }}</strong> of {{ totalCount() }}</span>
+        <div class="view-toggle" role="group" aria-label="View mode">
+          <button type="button" [class.active]="view() === 'table'" [attr.aria-pressed]="view() === 'table'" (click)="view.set('table')" aria-label="Table view"><i class="pi pi-list"></i></button>
+          <button type="button" [class.active]="view() === 'cards'" [attr.aria-pressed]="view() === 'cards'" (click)="view.set('cards')" aria-label="Card view"><i class="pi pi-th-large"></i></button>
+        </div>
+      </div>
+    </div>
+
+    @if (!loading() && !filtered().length) {
+      <div class="empty">
+        <i class="pi pi-shopping-cart"></i>
+        @if (hasFilters()) {
+          <p>No purchase orders match your filters.</p>
+          <p-button label="Reset Filters" [outlined]="true" size="small" (onClick)="resetFilters()" />
+        } @else {
+          <p>No purchase orders yet.</p>
+          <p-button label="Issue your first PO" icon="pi pi-plus" size="small" (onClick)="issueOpen.set(true)" />
+        }
+      </div>
+    } @else if (view() === 'cards') {
+      <div class="cards-grid">
+        @for (po of filtered(); track po.id) {
+          <div class="doc-card">
+            <div class="head">
+              <div>
+                <div class="num">{{ po.poNumber }}</div>
+                <div class="sub">{{ po.supplierName }}</div>
+              </div>
+              <span [class]="'badge ' + tone(po.status)">{{ po.status }}</span>
+            </div>
+            <div class="stats">
+              <div><span class="s-lbl">Issued</span><span class="s-val">{{ po.issueDate | date: 'mediumDate' }}</span></div>
+              <div><span class="s-lbl">Delivery</span><span class="s-val">{{ po.expectedDeliveryDate ? (po.expectedDeliveryDate | date: 'mediumDate') : '-' }}</span></div>
+              <div><span class="s-lbl">Items</span><span class="s-val">{{ po.items.length }}</span></div>
+            </div>
+            <ul class="muted" style="margin: 0; padding-left: 1rem">
+              @for (i of po.items.slice(0, 3); track $index) {
+                <li>{{ i.description }} &times; {{ i.quantity }}</li>
+              }
+              @if (po.items.length > 3) {
+                <li>+{{ po.items.length - 3 }} more</li>
+              }
+            </ul>
+            <div class="strong">{{ po.currency }} {{ num(po.totalAmount) | number: '1.2-2' }}</div>
+            <div class="foot">
+              <p-button icon="pi pi-print" [text]="true" size="small" ariaLabel="Print PO" pTooltip="Print" (onClick)="print(po)" />
+              @if (canReceive(po)) {
+                <p-button icon="pi pi-box" label="Receive" [outlined]="true" size="small" (onClick)="openReceive(po)" />
+              }
+              <p-button label="Manage / Details" size="small" (onClick)="openDetails(po)" />
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <p-table
+        [value]="filtered()"
+        [paginator]="true"
+        [rows]="10"
+        [rowsPerPageOptions]="[10, 25, 50]"
+        [loading]="loading()"
+        [tableStyle]="{ 'min-width': '70rem' }"
+        styleClass="p-datatable-sm p-datatable-striped"
+      >
+        <ng-template #header>
+          <tr>
+            <th pSortableColumn="poNumber">PO Number</th>
+            <th pSortableColumn="supplierName">Supplier</th>
+            <th pSortableColumn="issueDate">Issue Date</th>
+            <th pSortableColumn="expectedDeliveryDate">Delivery Due</th>
+            <th class="text-center">Items</th>
+            <th class="text-right">Subtotal</th>
+            <th class="text-right">VAT ({{ tenantSettings.taxRate() }}%)</th>
+            <th class="text-right">Total ({{ tenantSettings.currencySymbol() }})</th>
+            <th pSortableColumn="status">Status</th>
+            <th class="text-center">Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-po>
+          <tr>
+            <td class="strong mono">{{ po.poNumber }}</td>
+            <td>{{ po.supplierName }}</td>
+            <td>{{ po.issueDate | date: 'mediumDate' }}</td>
+            <td>{{ po.expectedDeliveryDate ? (po.expectedDeliveryDate | date: 'mediumDate') : '-' }}</td>
+            <td class="text-center">{{ po.items.length }}</td>
+            <td class="text-right">{{ num(po.subtotalAmount) | number: '1.2-2' }}</td>
+            <td class="text-right">{{ num(po.vatAmount) | number: '1.2-2' }}</td>
+            <td class="text-right strong">{{ num(po.totalAmount) | number: '1.2-2' }}</td>
+            <td><span [class]="'badge ' + tone(po.status)">{{ po.status }}</span></td>
+            <td class="text-center" style="white-space: nowrap">
+              <p-button icon="pi pi-eye" [text]="true" size="small" ariaLabel="View details" pTooltip="Details" (onClick)="openDetails(po)" />
+              <p-button icon="pi pi-print" [text]="true" size="small" ariaLabel="Print PO" pTooltip="Print" (onClick)="print(po)" />
+              @if (canReceive(po)) {
+                <p-button icon="pi pi-box" [text]="true" size="small" severity="success" ariaLabel="Receive goods" pTooltip="Receive goods (GRN)" (onClick)="openReceive(po)" />
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </div>
+</div>
+
+<app-issue-purchase-order-dialog [visible]="issueOpen()" (visibleChange)="issueOpen.set($event)" (created)="load()" />
+<app-purchase-order-details-dialog [po]="selected()" [visible]="detailsOpen()" (visibleChange)="detailsOpen.set($event)" (changed)="load()" />
+<app-receive-goods-dialog [initialPo]="selected()" [visible]="receiveOpen()" (visibleChange)="receiveOpen.set($event)" (created)="load()" />

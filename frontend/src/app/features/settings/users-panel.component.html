@@ -1,0 +1,114 @@
+<div class="settings-panel">
+  <div class="panel-toolbar">
+    <div>
+      <h1 class="page-title">Manage Users <app-help-link topic="menu-access" label="Menu access help" /></h1>
+      <p class="page-subtitle">Logins, roles and user-wise menu access. Employees see only My Self-Service until you grant more.</p>
+    </div>
+    <div class="toolbar-actions">
+      <input class="search-field" [(ngModel)]="searchQuery" placeholder="Search email..." />
+      <select class="search-field" [(ngModel)]="roleFilter">
+        <option>All</option>
+        @for (role of roles; track role) { <option [value]="role">{{ displayRole(role) }}</option> }
+      </select>
+      <button type="button" class="btn-primary" (click)="openAdd()"><i class="pi pi-plus"></i> Add User</button>
+    </div>
+  </div>
+  @if (bannerError()) { <div class="alert error">{{ bannerError() }}</div> }
+  @if (bannerSuccess()) { <div class="alert success">{{ bannerSuccess() }}</div> }
+  @if (isLoading()) {
+    <div class="loading-banner"><i class="pi pi-spin pi-spinner"></i> Loading users...</div>
+  } @else {
+    <section class="table-card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Email</th><th>Role</th><th>Menu Access</th><th>Actions</th></tr></thead>
+          <tbody>
+            @for (item of filtered(); track item.id) {
+              <tr>
+                <td>{{ item.email }}</td>
+                <td><span class="type-chip">{{ displayRole(item.role) }}</span></td>
+                <td>{{ accessSummary(item) }}</td>
+                <td class="row-actions">
+                  @if (!isAdmin(item)) {
+                    <button type="button" class="icon-btn" title="Menu Access" (click)="openAccess(item)"><i class="pi pi-lock-open"></i></button>
+                  }
+                  <button type="button" class="icon-btn" title="Edit" (click)="openAdd(item)"><i class="pi pi-pencil"></i></button>
+                  <button type="button" class="icon-btn danger" title="Delete" (click)="remove(item)"><i class="pi pi-trash"></i></button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="empty">No users found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>
+@if (showDialog()) {
+  <div class="dialog-backdrop" (click)="showDialog.set(false)">
+    <div class="dialog" (click)="$event.stopPropagation()">
+      <h2>{{ editingId ? 'Edit User' : 'Add User' }}</h2>
+      <div class="dialog-body">
+        <div class="form-group"><label>Email</label><input [(ngModel)]="formEmail" /></div>
+        <div class="form-group"><label>Password {{ editingId ? '(leave blank to keep)' : '' }}</label><input type="password" [(ngModel)]="formPassword" /></div>
+        <div class="form-group">
+          <label>Role</label>
+          <select [(ngModel)]="formRole">
+            @for (role of roles; track role) { <option [value]="role">{{ displayRole(role) }}</option> }
+          </select>
+          <span class="hint">EMPLOYEE: My Self-Service only, plus pages you grant. STAFF: all menus unless restricted. ADMIN: everything.</span>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-cancel" (click)="showDialog.set(false)">Cancel</button>
+        <button type="button" class="btn-primary" (click)="save()">Save</button>
+      </div>
+    </div>
+  </div>
+}
+@if (accessUser(); as u) {
+  <div class="dialog-backdrop" (click)="accessUser.set(null)">
+    <div class="dialog access-dialog" (click)="$event.stopPropagation()">
+      <h2>Menu Access: {{ u.email }}</h2>
+      <div class="dialog-body">
+        @if (u.role !== 'EMPLOYEE') {
+          <label class="access-all">
+            <input type="checkbox" [(ngModel)]="accessAll" /> Full access (all menus)
+          </label>
+        }
+        @if (!accessAll || u.role === 'EMPLOYEE') {
+          <div class="access-tools">
+            <span>{{ grantedCount() }} page(s) granted. My Self-Service is always on.</span>
+            <span>
+              <button type="button" class="link-btn" (click)="selectAll()">Select all</button>
+              <button type="button" class="link-btn" (click)="selectNone()">Self-Service only</button>
+            </span>
+          </div>
+          <div class="access-groups">
+            @for (g of menu; track g.label) {
+              <fieldset class="access-group">
+                <legend>
+                  <label>
+                    <input type="checkbox" [checked]="groupState(g) === 'all'" [indeterminate]="groupState(g) === 'some'" (change)="toggleGroup(g)" />
+                    <i [class]="g.icon"></i> {{ g.label }}
+                  </label>
+                </legend>
+                @for (c of g.children; track c.route) {
+                  <label class="access-item">
+                    <input type="checkbox" [checked]="has(c.route)" [disabled]="c.route === '/my'" (change)="toggle(c.route)" />
+                    {{ c.label }}
+                  </label>
+                }
+              </fieldset>
+            }
+          </div>
+        }
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-cancel" (click)="accessUser.set(null)">Cancel</button>
+        <button type="button" class="btn-primary" [disabled]="accessSaving()" (click)="saveAccess()">Save Access</button>
+      </div>
+    </div>
+  </div>
+}

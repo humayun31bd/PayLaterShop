@@ -1,0 +1,241 @@
+<p-dialog [visible]="visible()" (visibleChange)="visible.set($event)" (onShow)="onShow()" [modal]="true"
+  [style]="{ width: '1050px', maxWidth: '96vw' }" [draggable]="false" [resizable]="false" [closable]="!submitting()"
+  header="Create Supplier Debit Note (Purchase Return)">
+  <div class="dn-form">
+    <div class="banner">
+      <span class="banner-tag">{{ debitNoteNumber() }}</span>
+      ZATCA-compliant Tax Debit Note with 15% VAT adjustment &amp; Goods Received Note (GRN) reconciliation
+    </div>
+
+    <!-- Section 1: Supplier -->
+    <section class="section">
+      <div class="section-head">
+        <h3 class="section-title"><i class="pi pi-building" aria-hidden="true"></i> Supplier Details *</h3>
+        <p-button icon="pi pi-search" label="Supplier Modal (Search & Grid)" size="small" (onClick)="openSupplierModal()" />
+      </div>
+      <div class="supplier-row">
+        <div class="supplier-select">
+          <label for="dn-supplier" class="field-label">Select Approved Supplier</label>
+          <p-select inputId="dn-supplier" [options]="supplierOptions()" optionLabel="label" optionValue="value" [filter]="true"
+            filterBy="label" [ngModel]="selectedSupplier()?.id ?? null" (ngModelChange)="selectSupplierById($event)"
+            styleClass="w-full" appendTo="body" />
+        </div>
+        <div class="supplier-chips">
+          @if (selectedSupplier(); as s) {
+            <span class="chip"><i class="pi pi-tag" aria-hidden="true"></i>{{ s.category }}</span>
+            <span class="chip"><i class="pi pi-star" aria-hidden="true" style="color: #f59e0b;"></i>{{ s.supplierTier }}</span>
+            @if (s.vatNumber) {
+              <span class="chip"><i class="pi pi-receipt" aria-hidden="true"></i>VAT: {{ s.vatNumber }}</span>
+            }
+          } @else {
+            <span class="hint">No supplier selected yet. Click "Supplier Modal" to pick a vendor.</span>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Metadata -->
+    <section class="grid-4">
+      <div>
+        <label for="dn-number" class="field-label">Debit Note # *</label>
+        <input id="dn-number" pInputText class="w-full" [ngModel]="debitNoteNumber()" (ngModelChange)="debitNoteNumber.set($event)" />
+      </div>
+      <div>
+        <label for="dn-return" class="field-label">Return Ref # *</label>
+        <input id="dn-return" pInputText class="w-full" [ngModel]="returnNumber()" (ngModelChange)="returnNumber.set($event)" />
+      </div>
+      <div>
+        <label for="dn-bill" class="field-label">Original Bill # / GRN Ref</label>
+        <input id="dn-bill" pInputText class="w-full" [ngModel]="billRef()" (ngModelChange)="billRef.set($event)" />
+      </div>
+      <div>
+        <label for="dn-reason" class="field-label">General Reason *</label>
+        <p-select inputId="dn-reason" [options]="reasonOptions" optionLabel="label" optionValue="value" styleClass="w-full"
+          appendTo="body" [ngModel]="overallReason()" (ngModelChange)="setOverallReason($event)" />
+      </div>
+    </section>
+
+    <!-- Section 3: Items -->
+    <section>
+      <div class="items-toolbar">
+        <h3 class="section-title"><i class="pi pi-list" aria-hidden="true"></i> Debit Note Returned Line Items
+          <span class="count-badge">{{ items().length }} Items</span></h3>
+        <div class="flex gap-2">
+          <p-button icon="pi pi-check-square" label="Add Items from GRN" severity="success" size="small" (onClick)="openGrnPicker()" />
+          <p-button icon="pi pi-plus" label="Add Manual Item" [outlined]="true" size="small" (onClick)="addManualItem()" />
+        </div>
+      </div>
+
+      @if (items().length === 0) {
+        <div class="items-empty">
+          <i class="pi pi-box text-4xl text-500" aria-hidden="true"></i>
+          No items added yet. Click "Add Items from GRN" to pick products received from this vendor.
+        </div>
+      } @else {
+        <div class="items-table-wrap">
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Description</th>
+                <th>GRN Ref</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th class="num">Subtotal</th>
+                <th class="num">VAT {{ tenantSettings.taxRate() }}%</th>
+                <th class="num">Total</th>
+                <th>Reason</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (it of items(); track it.key; let i = $index; let odd = $odd) {
+                <tr [style.background-color]="odd ? '#f8fafc' : '#ffffff'">
+                  <td style="text-align: center; font-weight: 700;">{{ i + 1 }}</td>
+                  <td style="min-width: 200px;">
+                    <input pInputText class="w-full !text-xs" [attr.aria-label]="'Description line ' + (i + 1)"
+                      [ngModel]="it.description" (ngModelChange)="updateItem(it.key, { description: $event })" />
+                  </td>
+                  <td>
+                    <span class="grn-ref" [class]="it.grnNumber ? 'linked' : 'manual'">{{ it.grnNumber ?? 'Manual' }}</span>
+                  </td>
+                  <td style="width: 96px;">
+                    <input pInputText type="number" class="w-full !text-xs" [attr.aria-label]="'Quantity line ' + (i + 1)"
+                      [ngModel]="it.quantity" (ngModelChange)="updateItem(it.key, { quantity: '' + $event })" />
+                  </td>
+                  <td style="width: 110px;">
+                    <input pInputText type="number" class="w-full !text-xs" [attr.aria-label]="'Unit price line ' + (i + 1)"
+                      [ngModel]="it.unitPrice" (ngModelChange)="updateItem(it.key, { unitPrice: '' + $event })" />
+                  </td>
+                  <td class="num">{{ subtotalOf(it) | number: '1.2-2' }}</td>
+                  <td class="num" style="color: var(--text-secondary);">{{ vatOf(it) | number: '1.2-2' }}</td>
+                  <td class="num" style="color: #1e3a8a; font-weight: 700;">{{ totalOf(it) | number: '1.2-2' }}</td>
+                  <td style="width: 150px;">
+                    <p-select [options]="lineReasonOptions" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body"
+                      [ariaLabel]="'Reason line ' + (i + 1)" [ngModel]="it.reason" (ngModelChange)="updateItem(it.key, { reason: $event })" />
+                  </td>
+                  <td style="text-align: center;">
+                    <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" size="small"
+                      [ariaLabel]="'Remove line ' + (i + 1)" (onClick)="removeItem(it.key)" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- Section 4: Totals -->
+    <section class="totals-row">
+      <div class="totals-notes">
+        <label for="dn-remarks" class="field-label">Inspection Notes &amp; Debit Justification</label>
+        <textarea id="dn-remarks" pTextarea rows="4" class="w-full" [ngModel]="remarks()" (ngModelChange)="remarks.set($event)"></textarea>
+      </div>
+      <div class="totals-box">
+        <div class="totals-line"><span>Subtotal Excl. VAT:</span><span style="font-weight: 600;">{{ tenantSettings.currencySymbol() }} {{ grossSubtotal() | number: '1.2-2' }}</span></div>
+        <div class="totals-line"><span>VAT Amount (15%):</span><span style="font-weight: 600;">{{ tenantSettings.currencySymbol() }} {{ totalVat() | number: '1.2-2' }}</span></div>
+        <div class="totals-grand"><span>Total Debit Note:</span><span>{{ tenantSettings.currencySymbol() }} {{ grandTotal() | number: '1.2-2' }}</span></div>
+      </div>
+    </section>
+  </div>
+
+  <ng-template #footer>
+    <div class="flex w-full flex-wrap align-items-center justify-content-between gap-3">
+      <span class="footer-note">Total Items: {{ items().length }} | Debit Value: {{ tenantSettings.currencySymbol() }} {{ grandTotal() | number: '1.2-2' }}</span>
+      <div class="flex gap-3">
+        <p-button label="Cancel" [text]="true" [disabled]="submitting()" (onClick)="close()" />
+        <p-button icon="pi pi-check-circle" label="Save & Issue Debit Note" [loading]="submitting()" (onClick)="submit()" />
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Supplier search modal -->
+<p-dialog [visible]="supplierModalOpen()" (visibleChange)="supplierModalOpen.set($event)" [modal]="true" header="Select Supplier"
+  [style]="{ width: '760px', maxWidth: '95vw' }" [draggable]="false">
+  <label for="dn-sup-search" class="field-label">Search suppliers</label>
+  <input id="dn-sup-search" pInputText class="mb-3 w-full" placeholder="Search by name, VAT, phone, category..."
+    [ngModel]="supplierSearch()" (ngModelChange)="supplierSearch.set($event)" />
+  <div class="supplier-grid">
+    @for (s of filteredSuppliers(); track s.id) {
+      <button type="button" class="supplier-card" [class.selected]="s.id === selectedSupplier()?.id" (click)="pickSupplier(s)">
+        <div class="supplier-card-name">{{ s.name }}</div>
+        <div class="supplier-card-meta">{{ s.category }} · {{ s.supplierTier }}@if (s.vatNumber) { · VAT {{ s.vatNumber }} }</div>
+      </button>
+    } @empty {
+      <p class="text-center" style="grid-column: 1 / -1; padding: 32px; color: var(--text-secondary);">No suppliers found.</p>
+    }
+  </div>
+</p-dialog>
+
+<!-- GRN picker -->
+<p-dialog [visible]="grnPickerOpen()" (visibleChange)="grnPickerOpen.set($event)" [modal]="true"
+  header="Import Items from Goods Received Notes (GRN)" [style]="{ width: '950px', maxWidth: '96vw' }" [draggable]="false">
+  <p class="text-xs" style="color: var(--text-secondary); margin-bottom: 12px;">Showing delivered items received from supplier: {{ selectedSupplier()?.name }}</p>
+  <div class="grn-toolbar">
+    <label for="grn-search" class="field-label" style="margin: 0;">Search</label>
+    <input id="grn-search" pInputText class="grn-search" placeholder="Search by item, GRN #, or PO #..."
+      [ngModel]="grnSearch()" (ngModelChange)="grnSearch.set($event)" />
+    @if (uniqueGrnNumbers().length) {
+      <p-select [options]="grnFilterOptions()" optionLabel="label" optionValue="value" ariaLabel="Filter by GRN" appendTo="body"
+        [ngModel]="grnFilter()" (ngModelChange)="grnFilter.set($event)" />
+    }
+    <p-button icon="pi pi-check-square" label="Select All" [text]="true" size="small" (onClick)="setAllCandidates(true)" />
+    <p-button icon="pi pi-stop" label="Deselect All" [text]="true" size="small" (onClick)="setAllCandidates(false)" />
+  </div>
+
+  <div class="grn-list">
+    @if (grnLoading()) {
+      <div class="flex justify-content-center py-5" role="status"><i class="pi pi-spin pi-spinner text-2xl" aria-hidden="true"></i></div>
+    } @else if (grnError()) {
+      <p class="text-center text-red-700 py-5" role="alert">Error: {{ grnError() }}</p>
+    } @else if (candidates().length === 0) {
+      <div class="items-empty">
+        <i class="pi pi-box text-4xl text-500" aria-hidden="true"></i>
+        No Goods Received Notes (GRN) found for supplier ({{ selectedSupplier()?.name }})
+      </div>
+    } @else if (filteredCandidates().length === 0) {
+      <p class="text-center py-5" style="color: var(--text-secondary);">No items match your filter criteria</p>
+    } @else {
+      @for (c of filteredCandidates(); track c.key) {
+        <div class="grn-item" [class.selected]="c.selected">
+          <p-checkbox [binary]="true" [inputId]="'cand-' + c.key" [ngModel]="c.selected"
+            (ngModelChange)="updateCandidate(c.key, { selected: $event })" />
+          <div class="grn-item-body">
+            <label [for]="'cand-' + c.key" class="grn-item-title">{{ c.item.description }}</label>
+            <div class="grn-item-meta">
+              <span class="meta-tag grn">GRN: {{ c.grn.grnNumber }}</span>
+              @if (c.grn.poNumber) {
+                <span class="meta-tag po">PO: {{ c.grn.poNumber }}</span>
+              }
+              <span>Received Qty: {{ c.item.receivedQuantity }}</span>
+              <span style="font-weight: 600;">{{ tenantSettings.currencySymbol() }} {{ c.item.unitPrice | number: '1.2-2' }} / unit</span>
+            </div>
+          </div>
+          <div class="field-sm">
+            <label [for]="'qty-' + c.key" class="sm-label">Return Qty:</label>
+            <input [id]="'qty-' + c.key" pInputText type="number" class="w-full !text-xs" [disabled]="!c.selected"
+              [ngModel]="c.qty" (ngModelChange)="updateCandidate(c.key, { qty: '' + $event })" />
+          </div>
+          <div class="field-sm-reason">
+            <label [for]="'rsn-' + c.key" class="sm-label">Return Reason:</label>
+            <p-select [inputId]="'rsn-' + c.key" [options]="lineReasonOptions" optionLabel="label" optionValue="value"
+              styleClass="w-full" appendTo="body" [disabled]="!c.selected" [ngModel]="c.reason"
+              (ngModelChange)="updateCandidate(c.key, { reason: $event })" />
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <ng-template #footer>
+    <div class="flex w-full align-items-center justify-content-between">
+      <span class="sel-count">Selected: {{ selectedCandidateCount() }} / {{ candidates().length }}</span>
+      <div class="flex gap-2">
+        <p-button label="Cancel" [text]="true" (onClick)="grnPickerOpen.set(false)" />
+        <p-button icon="pi pi-check" label="Import Selected Items" severity="success" (onClick)="importSelected()" />
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>

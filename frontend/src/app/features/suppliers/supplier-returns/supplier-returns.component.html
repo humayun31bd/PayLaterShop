@@ -1,0 +1,186 @@
+<div class="sr-page">
+  <div class="sr-header">
+    <div>
+      <h1 class="sr-title">Manage Purchase Returns &amp; Tax Debit Notes</h1>
+      <p class="sr-subtitle">Issue ZATCA-compliant Debit Notes with 15% VAT adjustment</p>
+    </div>
+    <div class="sr-actions">
+      <p-button [icon]="cardView() ? 'pi pi-table' : 'pi pi-th-large'" [text]="true" [rounded]="true"
+        [ariaLabel]="cardView() ? 'Table View' : 'Card View'" [pTooltip]="cardView() ? 'Table View' : 'Card View'"
+        (onClick)="cardView.set(!cardView())" />
+      <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" ariaLabel="Refresh" [loading]="loading()" (onClick)="load()" />
+      <p-button icon="pi pi-plus" label="Create Debit Note" (onClick)="createOpen.set(true)" />
+    </div>
+  </div>
+
+  @if (usingSample()) {
+    <div class="notice" role="status">Backend unavailable. Showing sample returns.</div>
+  }
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background: #3b82f615; color: #2563eb;"><i class="pi pi-replay" aria-hidden="true"></i></div>
+      <div>
+        <div class="kpi-label">Total Return Value</div>
+        <div class="kpi-value">{{ totalReturnValue() | number: '1.2-2' }} {{ tenantSettings.currencySymbol() }}</div>
+        <div class="kpi-sub" style="color: #2563eb;">{{ returns().length }} Vouchers</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background: #05966915; color: #059669;"><i class="pi pi-check-circle" aria-hidden="true"></i></div>
+      <div>
+        <div class="kpi-label">Approved Debit Notes</div>
+        <div class="kpi-value">{{ approvedCount() }}</div>
+        <div class="kpi-sub" style="color: #059669;">Verified &amp; Actioned</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background: #f59e0b15; color: #f59e0b;"><i class="pi pi-hourglass" aria-hidden="true"></i></div>
+      <div>
+        <div class="kpi-label">Pending Refunds</div>
+        <div class="kpi-value">{{ pendingRefundCount() }}</div>
+        <div class="kpi-sub" style="color: #b45309;">Awaiting Supplier Credit</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <span class="filter-search">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input pInputText aria-label="Search returns" placeholder="Search by Return #, Debit Note #, or Supplier..."
+        [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </span>
+    <p-select [options]="statusOptions" optionLabel="label" optionValue="value" ariaLabel="Filter by status"
+      [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" />
+    <p-select [options]="reasonOptions" optionLabel="label" optionValue="value" ariaLabel="Filter by reason"
+      [ngModel]="reasonFilter()" (ngModelChange)="reasonFilter.set($event)" />
+  </div>
+
+  @if (loading() && returns().length === 0) {
+    <div class="sd-state" role="status" style="display:flex; align-items:center; gap:12px; justify-content:center; padding:64px 0;">
+      <i class="pi pi-spin pi-spinner text-3xl text-primary" aria-hidden="true"></i>
+      <span>Loading…</span>
+    </div>
+  } @else if (filtered().length === 0) {
+    <div class="empty-state">
+      <i class="pi pi-cart-minus" aria-hidden="true"></i>
+      <h2>No Supplier Returns Found</h2>
+      <p>Create a new Debit Note to issue a supplier return and adjust VAT.</p>
+    </div>
+  } @else if (cardView()) {
+    <div class="card-grid">
+      @for (r of filtered(); track r.id) {
+        <div class="return-card">
+          <div class="return-card-top">
+            <span class="return-number">{{ r.returnNumber }}</span>
+            <span class="status-pill" [class]="statusClass(r.status)">{{ r.status }}</span>
+          </div>
+          <div class="return-card-supplier">{{ r.supplierName }}</div>
+          <div class="return-card-reason">Reason: {{ r.reason }}</div>
+          <div class="return-card-foot">
+            <span style="font-size: 0.9375rem; font-weight: 700; color: var(--text-primary);">{{ r.totalAmount | number: '1.2-2' }} {{ tenantSettings.currencySymbol() }}</span>
+            <p-button icon="pi pi-print" label="Debit Note" [text]="true" size="small" (onClick)="viewing.set(r)" />
+          </div>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="table-card">
+      <table class="sr-table">
+        <thead>
+          <tr>
+            <th>Return / Debit Note #</th>
+            <th>Supplier Name</th>
+            <th>Original Bill #</th>
+            <th>Return Date</th>
+            <th>Reason</th>
+            <th>Total Amount ({{ tenantSettings.currencySymbol() }})</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of filtered(); track r.id) {
+            <tr>
+              <td>
+                <div class="return-number">{{ r.returnNumber }}</div>
+                <div class="return-debit">{{ r.debitNoteNumber }}</div>
+              </td>
+              <td style="font-weight: 600;">{{ r.supplierName }}</td>
+              <td class="text-xs" style="color: var(--text-secondary);">{{ r.billNumber || '-' }}</td>
+              <td class="text-xs">{{ dateOnly(r.returnDate) }}</td>
+              <td><span class="reason-chip">{{ humanize(r.reason) }}</span></td>
+              <td style="font-weight: 700;">{{ r.totalAmount | number: '1.2-2' }} {{ tenantSettings.currencySymbol() }}</td>
+              <td><span class="status-pill" [class]="statusClass(r.status)">{{ r.status }}</span></td>
+              <td>
+                <p-button icon="pi pi-file" [text]="true" [rounded]="true" ariaLabel="View ZATCA Debit Note" pTooltip="View ZATCA Debit Note"
+                  (onClick)="viewing.set(r)" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<!-- ZATCA Debit Note view -->
+<p-dialog [visible]="!!viewing()" (visibleChange)="!$event && viewing.set(null)" [modal]="true" [draggable]="false"
+  [style]="{ width: '650px', maxWidth: '95vw' }" header="Tax Debit Note">
+  @if (viewing(); as ret) {
+    <div class="dn-header">
+      <div>
+        <h3 class="dn-title">إشعار مدين ضريبي / DEBIT NOTE</h3>
+        <div class="dn-subtitle">Simplified Tax Debit Note | ZATCA Phase 2 Compliant</div>
+      </div>
+      <div class="dn-qr"><i class="pi pi-qrcode" aria-hidden="true"></i></div>
+    </div>
+    <div class="dn-meta">
+      <div>
+        <div><strong>Debit Note #:</strong> {{ ret.debitNoteNumber }}</div>
+        <div><strong>Return Voucher #:</strong> {{ ret.returnNumber }}</div>
+        <div><strong>Ref. Original Bill:</strong> {{ ret.billNumber ?? 'N/A' }}</div>
+      </div>
+      <div style="text-align: right;">
+        <div><strong>Supplier:</strong> {{ ret.supplierName }}</div>
+        <div><strong>Date:</strong> {{ dateOnly(ret.returnDate) }}</div>
+        <div><strong>Reason:</strong> {{ ret.reason }}</div>
+      </div>
+    </div>
+    <table class="dn-items">
+      <thead>
+        <tr>
+          <th>Item Description / الوصف</th>
+          <th>Qty</th>
+          <th>Price</th>
+          <th>VAT ({{ tenantSettings.taxRate() }}%)</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (it of ret.items; track it.id) {
+          <tr>
+            <td>{{ it.itemDescription }}</td>
+            <td>{{ it.quantity }}</td>
+            <td>{{ it.unitPrice | number: '1.2-2' }}</td>
+            <td>{{ it.vatAmount | number: '1.2-2' }}</td>
+            <td style="font-weight: 700;">{{ it.totalAmount | number: '1.2-2' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <div class="dn-summary">
+      <div class="dn-row"><span>Subtotal / المجموع:</span><span>{{ ret.subtotalAmount | number: '1.2-2' }} {{ tenantSettings.currencySymbol() }}</span></div>
+      <div class="dn-row"><span>VAT {{ tenantSettings.taxRate() }}% / ضريبة:</span><span>{{ ret.vatAmount | number: '1.2-2' }} {{ tenantSettings.currencySymbol() }}</span></div>
+      <div class="dn-total"><span>Total Credit / الإجمالي:</span><span style="color: var(--primary);">{{ ret.totalAmount | number: '1.2-2' }} {{ tenantSettings.currencySymbol() }}</span></div>
+    </div>
+  }
+  <ng-template #footer>
+    <p-button icon="pi pi-times" label="Close" [outlined]="true" (onClick)="viewing.set(null)" />
+    <p-button icon="pi pi-print" label="Print PDF" (onClick)="printDebitNote()" />
+  </ng-template>
+</p-dialog>
+
+<app-create-debit-note-dialog [(visible)]="createOpen" (returnCreated)="onCreated($event)" />

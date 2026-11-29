@@ -1,0 +1,341 @@
+<div class="ess">
+  <header class="ess-head">
+    @if (me(); as p) {
+      <div class="ess-id">
+        @if (p.profilePicture) { <img class="ess-avatar" [src]="p.profilePicture" alt="" /> } @else { <span class="ess-avatar ess-initials" aria-hidden="true">{{ initials() }}</span> }
+        <div>
+          <h1>{{ p.firstName }} {{ p.lastName }}</h1>
+          <p class="ess-muted">{{ p.designationName || 'Employee' }}@if (p.departmentName) { · {{ p.departmentName }} }@if (p.managerName) { · Reports to {{ p.managerName }} }</p>
+        </div>
+      </div>
+    } @else {
+      <h1>My Self-Service</h1>
+    }
+    <button type="button" class="ess-btn ghost" (click)="load()" [disabled]="loading()"><i class="pi pi-refresh" aria-hidden="true"></i> Refresh</button>
+  </header>
+
+  @if (ok()) { <p class="ess-alert ok" role="status">{{ ok() }}</p> }
+  @if (error()) { <p class="ess-alert bad" role="alert">{{ error() }}</p> }
+
+  @if (loading() && !me()) {
+    <div class="ess-card ess-center"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Loading your records...</div>
+  } @else if (notLinked()) {
+    <div class="ess-card ess-empty">
+      <i class="pi pi-link" aria-hidden="true"></i>
+      <h2>Your login is not linked to an employee yet</h2>
+      <p>{{ notLinked() }}</p>
+    </div>
+  } @else if (me()) {
+    <nav class="ess-tabs" role="tablist" aria-label="Self-service sections">
+      @for (t of tabs; track t.id) {
+        <button type="button" role="tab" [class.on]="tab() === t.id" [attr.aria-selected]="tab() === t.id" (click)="tab.set(t.id)">
+          <i [class]="t.icon" aria-hidden="true"></i> {{ t.label }}
+          @if (t.id === 'notifications' && unread()) { <span class="ess-badge">{{ unread() }}</span> }
+          @if (t.id === 'leave' && pendingLeaves()) { <span class="ess-badge soft">{{ pendingLeaves() }}</span> }
+        </button>
+      }
+    </nav>
+
+    <!-- OVERVIEW -->
+    @if (tab() === 'overview') {
+      <section class="ess-kpis">
+        @for (b of quotaBalances(); track b.type) {
+          <button type="button" class="ess-kpi" (click)="tab.set('leave')">
+            <span>{{ b.label }}</span><strong>{{ b.available }}</strong><small>of {{ b.entitled }} days left</small>
+          </button>
+        }
+        <button type="button" class="ess-kpi" (click)="tab.set('payslips')">
+          <span>Last net pay</span><strong>{{ lastPay() ? money(lastPay()!.net_salary) : '-' }}</strong>
+          <small>{{ lastPay() ? monthName(lastPay()!.month) + ' ' + lastPay()!.year : 'No payslip yet' }}</small>
+        </button>
+        <button type="button" class="ess-kpi" (click)="tab.set('loans')">
+          <span>Loan outstanding</span><strong>{{ money(outstanding()) }}</strong><small>{{ activeLoans().length }} active loan(s)</small>
+        </button>
+      </section>
+      <div class="ess-grid2">
+        <div class="ess-card">
+          <div class="ess-card-head"><h2>Recent leave</h2><button type="button" class="ess-btn primary sm" (click)="tab.set('leave')">Apply for leave</button></div>
+          @for (l of leaves().slice(0, 5); track l.id) {
+            <div class="ess-row"><span>{{ l.leaveType }} · {{ l.startDate }} to {{ l.endDate }} ({{ l.durationDays }}d)</span><span class="ess-pill" [class]="statusClass(l.status)">{{ statusText(l.status) }}</span></div>
+          } @empty { <p class="ess-muted">No leave requests yet.</p> }
+        </div>
+        <div class="ess-card">
+          <div class="ess-card-head"><h2>Notifications</h2>@if (unread()) { <button type="button" class="ess-btn ghost sm" (click)="markAllRead()">Mark all read</button> }</div>
+          @for (n of notes().slice(0, 5); track n.id) {
+            <div class="ess-note" [class.unread]="!n.is_read"><strong>{{ n.title }}</strong><span>{{ n.message }}</span></div>
+          } @empty { <p class="ess-muted">You are all caught up.</p> }
+        </div>
+      </div>
+    }
+
+    <!-- LEAVE -->
+    @if (tab() === 'leave') {
+      <div class="ess-grid2 wide-left">
+        <div class="ess-card">
+          <div class="ess-card-head">
+            <h2>Leave balance</h2>
+            <label class="ess-inline">Year <input type="number" class="ess-year" [ngModel]="balYear()" (ngModelChange)="balYear.set(+$event); reloadBalances()" min="2000" max="2100" /></label>
+          </div>
+          <div class="ess-scroll">
+            <table class="ess-table">
+              <thead><tr><th>Leave type</th><th class="num">Entitled</th><th class="num">Used</th><th class="num">Pending</th><th class="num">Available</th></tr></thead>
+              <tbody>
+                @for (b of balances(); track b.type) {
+                  <tr><td>{{ b.label }}@if (b.note) {<div class="ess-muted sm">{{ b.note }}</div>}</td>
+                    <td class="num">{{ b.entitled ?? '-' }}</td><td class="num">{{ b.used }}</td><td class="num">{{ b.pending }}</td>
+                    <td class="num"><strong>{{ b.available ?? '-' }}</strong></td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <form class="ess-card ess-form" (ngSubmit)="applyLeave()" #lf="ngForm">
+          <h2>Apply for leave</h2>
+          <label>Leave type
+            <select name="lt" [(ngModel)]="lv.leaveType" required>
+              @for (t of types(); track t.type) { <option [value]="t.type">{{ t.label }}</option> }
+            </select>
+          </label>
+          @if (balanceFor(lv.leaveType); as b) { @if (b.available != null) { <small class="ess-muted">{{ b.available }} day(s) available</small> } }
+          <label class="ess-check"><input type="checkbox" name="hd" [(ngModel)]="lv.halfDay" /> Half day</label>
+          <div class="ess-dates">
+            <label>From <input type="date" name="sd" [(ngModel)]="lv.startDate" required /></label>
+            @if (!lv.halfDay) { <label>To <input type="date" name="ed" [(ngModel)]="lv.endDate" [min]="lv.startDate" required /></label> }
+          </div>
+          <label>Reason <textarea name="rs" rows="3" [(ngModel)]="lv.reason" maxlength="1000" placeholder="Optional"></textarea></label>
+          <div class="ess-form-foot">
+            <span class="ess-muted">{{ lv.halfDay ? 0.5 : leaveDays() }} day(s)</span>
+            <button type="submit" class="ess-btn primary" [disabled]="saving() || !lv.leaveType || !lv.startDate || (!lv.halfDay && !lv.endDate)">Submit request</button>
+          </div>
+        </form>
+      </div>
+      <div class="ess-card">
+        <h2>My leave requests</h2>
+        <div class="ess-scroll">
+          <table class="ess-table">
+            <thead><tr><th>Type</th><th>From</th><th>To</th><th class="num">Days</th><th>Reason</th><th>Applied</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              @for (l of leaves(); track l.id) {
+                <tr><td>{{ l.leaveType }}</td><td>{{ l.startDate }}</td><td>{{ l.endDate }}</td><td class="num">{{ l.durationDays }}</td>
+                  <td class="ess-wrap">{{ l.reason || '-' }}</td><td>{{ l.appliedOn }}</td>
+                  <td><span class="ess-pill" [class]="statusClass(l.status)">{{ statusText(l.status) }}</span></td>
+                  <td>@if (l.status === 'PENDING') { <button type="button" class="ess-btn ghost sm" (click)="withdraw(l)">Withdraw</button> }</td></tr>
+              } @empty { <tr><td colspan="8" class="ess-muted">No leave requests yet.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- PAYSLIPS -->
+    @if (tab() === 'payslips') {
+      <div class="ess-card ess-salary">
+        <div class="ess-card-head"><h2>Monthly salary slip</h2>
+          <div class="ess-dates">
+            <select name="ssm" [ngModel]="ssMonth()" (ngModelChange)="ssMonth.set(+$event); loadSalary()">@for (m of monthList; track $index) { <option [value]="$index + 1">{{ m }}</option> }</select>
+            <input type="number" name="ssy" min="2000" max="2100" [ngModel]="ssYear()" (ngModelChange)="ssYear.set(+$event); loadSalary()" />
+            <button type="button" class="ess-btn ghost sm" [disabled]="!salary()?.line" (click)="printSalary()"><i class="pi pi-print"></i> Print</button>
+          </div></div>
+        @if (salary(); as s) {
+          @if (s.line; as l) {
+            <div class="ss-slip">
+              <h3>{{ s.company }}</h3><p class="ess-muted">Salary slip for {{ monthName(s.month) }} {{ s.year }}</p>
+              <dl class="ss-info"><dt>Code</dt><dd>{{ l.code }}</dd><dt>Name</dt><dd>{{ l.name }}</dd><dt>Designation</dt><dd>{{ l.designation }}</dd><dt>Grade</dt><dd>{{ l.grade }}</dd>
+                <dt>Department</dt><dd>{{ l.department }}</dd><dt>Branch</dt><dd>{{ l.branch }}</dd><dt>Working days</dt><dd>{{ l.workingDays }} / {{ s.daysInMonth }}@if (l.absentDays) { (absent {{ l.absentDays }}) }</dd></dl>
+              <div class="ess-grid2">
+                <table class="ess-table"><thead><tr><th>Earnings</th><th class="num">Amount</th></tr></thead><tbody>
+                  @for (c of s.columns.earnings; track c.key) { @if (l.earnings[c.key]) { <tr><td>{{ c.label }}</td><td class="num">{{ money(l.earnings[c.key]) }}</td></tr> } }
+                  <tr><td><strong>Gross salary</strong></td><td class="num"><strong>{{ money(l.gross) }}</strong></td></tr></tbody></table>
+                <table class="ess-table"><thead><tr><th>Deductions</th><th class="num">Amount</th></tr></thead><tbody>
+                  @for (c of s.columns.deductions; track c.key) { @if (l.deductions[c.key]) { <tr><td>{{ c.label }}</td><td class="num">{{ money(l.deductions[c.key]) }}</td></tr> } }
+                  <tr><td><strong>Total deductions</strong></td><td class="num"><strong>{{ money(l.totalDeductions) }}</strong></td></tr></tbody></table>
+              </div>
+              <div class="ss-net"><span>Net pay</span><strong>{{ money(l.net) }}</strong></div>
+            </div>
+          } @else { <p class="ess-muted">No salary set up for this month. Ask HR to assign your pay scale.</p> }
+        } @else if (ssError()) { <p class="ess-muted">{{ ssError() }}</p> } @else { <p class="ess-muted">Loading…</p> }
+      </div>
+      <div class="ess-card">
+        <h2>My payslips</h2>
+        <p class="ess-muted">Approved and paid payroll only.</p>
+        <div class="ess-scroll">
+          <table class="ess-table">
+            <thead><tr><th>Period</th><th class="num">Basic</th><th class="num">Allowances</th><th class="num">Deductions</th><th class="num">Net pay</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              @for (p of payslips(); track p.id) {
+                <tr><td>{{ monthName(p.month) }} {{ p.year }}</td><td class="num">{{ money(p.basic_salary) }}</td><td class="num">{{ money(p.allowances) }}</td>
+                  <td class="num">{{ money(p.deductions) }}</td><td class="num"><strong>{{ money(p.net_salary) }}</strong></td>
+                  <td><span class="ess-pill" [class]="statusClass(p.status)">{{ statusText(p.status) }}</span></td>
+                  <td><button type="button" class="ess-btn ghost sm" (click)="openSlip(p)">View</button></td></tr>
+              } @empty { <tr><td colspan="7" class="ess-muted">No payslips yet.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- LOANS -->
+    @if (tab() === 'loans') {
+      <div class="ess-grid2 wide-left">
+        <div class="ess-card">
+          <h2>My loans</h2>
+          <div class="ess-scroll">
+            <table class="ess-table">
+              <thead><tr><th>Loan no</th><th>Type</th><th class="num">Principal</th><th class="num">Instalment</th><th class="num">Paid</th><th class="num">Outstanding</th><th>Status</th></tr></thead>
+              <tbody>
+                @for (l of loans(); track l['id']) {
+                  <tr><td>{{ l['loan_no'] }}</td><td>{{ l['type_name'] }}</td><td class="num">{{ money(l['principal']) }}</td>
+                    <td class="num">{{ money(l['emi']) }} x {{ l['installments'] }}</td><td class="num">{{ money(l['paid_amount']) }}</td>
+                    <td class="num"><strong>{{ money(l['outstanding']) }}</strong></td>
+                    <td><span class="ess-pill" [class]="statusClass(l['status'])">{{ statusText(l['status']) }}</span>@if (l['status'] === 'PENDING' && l['pending_role']) {<div class="ess-muted sm">Waiting: {{ l['pending_role'] }}</div>}</td></tr>
+                } @empty { <tr><td colspan="7" class="ess-muted">No loans.</td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <form class="ess-card ess-form" (ngSubmit)="applyLoan()">
+          <h2>Apply for a loan</h2>
+          @if (!loanTypes().length) { <p class="ess-muted">No loan types are open for applications.</p> } @else {
+            <label>Loan type
+              <select name="lty" [(ngModel)]="ln.loanType" (ngModelChange)="preview.set(null)">
+                @for (t of loanTypes(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+              </select>
+            </label>
+            <div class="ess-dates">
+              <label>Amount <input type="number" name="amt" min="1" [(ngModel)]="ln.amount" (ngModelChange)="preview.set(null)" required /></label>
+              <label>Instalments <input type="number" name="ins" min="1" max="120" [(ngModel)]="ln.installments" (ngModelChange)="preview.set(null)" required /></label>
+            </div>
+            <label>Purpose <textarea name="pur" rows="2" [(ngModel)]="ln.purpose" maxlength="500" placeholder="Optional"></textarea></label>
+            @if (preview(); as pv) {
+              <div class="ess-preview" [class.bad]="!pv.eligible">
+                @if (pv.eligible) {
+                  <strong>Eligible.</strong> Monthly instalment {{ money(pv.calc['emi']) }}, total payable {{ money(pv.calc['totalPayable']) }}.
+                } @else {
+                  <strong>Not eligible:</strong>
+                  <ul>@for (v of pv.violations; track v) { <li>{{ v }}</li> }</ul>
+                }
+              </div>
+            }
+            <div class="ess-form-foot">
+              <button type="button" class="ess-btn ghost" (click)="previewLoan()" [disabled]="!(ln.amount > 0)">Check eligibility</button>
+              <button type="submit" class="ess-btn primary" [disabled]="saving() || !preview()?.eligible">Apply</button>
+            </div>
+          }
+        </form>
+      </div>
+    }
+
+    <!-- PF & GRATUITY -->
+    @if (tab() === 'benefits') {
+      <div class="ess-grid2">
+        <div class="ess-card">
+          <div class="ess-card-head"><h2>Provident Fund</h2></div>
+          @if (benefits()?.providentFund; as pf) {
+            <p class="ess-muted">Member {{ pf.member.member_no }} since {{ pf.member.join_date }} · {{ pf.member.status }}@if (pf.member.nominee_name) { · Nominee {{ pf.member.nominee_name }} ({{ pf.member.nominee_relation }}) }</p>
+            @if (pf.balances; as b) {
+              <div class="ess-row"><span>Own contribution</span><strong>{{ money(b.OWN) }}</strong></div>
+              <div class="ess-row"><span>Company contribution</span><strong>{{ money(b.COMPANY) }}</strong></div>
+              <div class="ess-row"><span>Profit on own</span><strong>{{ money(b.PROFIT_OWN) }}</strong></div>
+              <div class="ess-row"><span>Profit on company</span><strong>{{ money(b.PROFIT_COMPANY) }}</strong></div>
+              <div class="ess-row"><span><strong>Total fund</strong></span><strong>{{ money(b.total) }}</strong></div>
+              @if (b.loanOutstanding) { <div class="ess-row"><span>PF loan outstanding</span><strong>-{{ money(b.loanOutstanding) }}</strong></div> }
+              <div class="ess-row"><span>Available balance</span><strong>{{ money(b.available) }}</strong></div>
+            } @else { <p class="ess-muted">No PF transactions yet.</p> }
+          } @else { <p class="ess-muted">You are not a Provident Fund member yet. You join automatically when you meet the eligibility period.</p> }
+        </div>
+        <div class="ess-card">
+          <div class="ess-card-head"><h2>Gratuity</h2></div>
+          @if (benefits()?.gratuity; as g) {
+            <p class="ess-muted">Member {{ g.member.member_no }} since {{ g.member.join_date }} · {{ g.member.status }}</p>
+            @if (g.estimate; as e) {
+              <div class="ess-row"><span>Service</span><strong>{{ e.serviceYears }} years (counted {{ e.countedYears }})</strong></div>
+              <div class="ess-row"><span>Wage used ({{ e.basis === 'GROSS' ? 'gross' : 'basic' }})</span><strong>{{ money(e.wage) }}</strong></div>
+              <div class="ess-row"><span>Months of wage earned</span><strong>{{ e.months }}</strong></div>
+              <div class="ess-row"><span><strong>Accrued gratuity (as of {{ e.asOf }})</strong></span><strong>{{ money(e.amount) }}</strong></div>
+              @if (e.note) { <p class="ess-muted">{{ e.note }}</p> }
+              <p class="ess-muted">Estimate if service ended today by the company. The amount paid depends on the reason for leaving and the gratuity policy.</p>
+            } @else { <p class="ess-muted">Estimate not available yet.</p> }
+          } @else { <p class="ess-muted">You are not a gratuity member yet. Membership starts automatically after the eligibility period.</p> }
+        </div>
+      </div>
+    }
+
+    <!-- NOTIFICATIONS -->
+    @if (tab() === 'notifications') {
+      <div class="ess-card">
+        <div class="ess-card-head"><h2>Notifications</h2>@if (unread()) { <button type="button" class="ess-btn ghost sm" (click)="markAllRead()">Mark all read</button> }</div>
+        @for (n of notes(); track n.id) {
+          <div class="ess-note" [class.unread]="!n.is_read"><strong>{{ n.title }}</strong><span>{{ n.message }}</span><small class="ess-muted">{{ $any(n.created_at) | date:'medium' }}</small></div>
+        } @empty { <p class="ess-muted">No notifications.</p> }
+      </div>
+    }
+
+    <!-- PROFILE -->
+    @if (tab() === 'profile') {
+      @if (me(); as p) {
+        <div class="ess-grid2">
+          <div class="ess-card">
+            <div class="ess-card-head"><h2>Contact and personal details</h2>@if (!editing()) { <button type="button" class="ess-btn ghost sm" (click)="startEdit()">Edit</button> }</div>
+            @if (editing()) {
+              <form class="ess-form" (ngSubmit)="saveProfile()">
+                <label>Email <input type="email" name="em" [(ngModel)]="edit.email" maxlength="200" /></label>
+                <label>Phone <input type="tel" name="ph" [(ngModel)]="edit.phone" maxlength="40" /></label>
+                <label>Address <textarea name="ad" rows="2" [(ngModel)]="edit.address" maxlength="500"></textarea></label>
+                <div class="ess-dates">
+                  <label>Father's name <input name="fn" [(ngModel)]="edit.fatherName" maxlength="120" /></label>
+                  <label>Mother's name <input name="mn" [(ngModel)]="edit.motherName" maxlength="120" /></label>
+                </div>
+                <div class="ess-form-foot">
+                  <button type="button" class="ess-btn ghost" (click)="editing.set(false)">Cancel</button>
+                  <button type="submit" class="ess-btn primary" [disabled]="saving()">Save</button>
+                </div>
+              </form>
+            } @else {
+              <dl class="ess-dl">
+                <dt>Email</dt><dd>{{ p.email || '-' }}</dd><dt>Phone</dt><dd>{{ p.phone || '-' }}</dd><dt>Address</dt><dd>{{ p.address || '-' }}</dd>
+                <dt>Father's name</dt><dd>{{ p.fatherName || '-' }}</dd><dt>Mother's name</dt><dd>{{ p.motherName || '-' }}</dd>
+              </dl>
+            }
+            <label class="ess-photo">Profile photo <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" (change)="onPhoto($event)" /></label>
+          </div>
+          <div class="ess-card">
+            <h2>Job details</h2>
+            <p class="ess-muted">Managed by HR. Ask HR to change these.</p>
+            <dl class="ess-dl">
+              <dt>Department</dt><dd>{{ p.departmentName || '-' }}</dd><dt>Designation</dt><dd>{{ p.designationName || '-' }}</dd>
+              <dt>Manager</dt><dd>{{ p.managerName || '-' }}</dd><dt>Joining date</dt><dd>{{ p.joiningDate || '-' }}</dd>
+              <dt>Pay grade / scale</dt><dd>{{ p.payGrade || '-' }}@if (p.payScale) { / {{ p.payScale }} }</dd>
+              <dt>Working hours</dt><dd>{{ p.workingHours || '-' }}</dd><dt>Off day</dt><dd>{{ p.offDay || '-' }}</dd>
+              <dt>Payment method</dt><dd>{{ p.paymentMethod || '-' }}</dd><dt>National ID</dt><dd>{{ p.nationalId || '-' }}</dd>
+            </dl>
+          </div>
+        </div>
+      }
+    }
+  }
+
+  @if (slip(); as s) {
+    <div class="ess-backdrop" (click)="slip.set(null)"></div>
+    <div class="ess-modal ess-print" role="dialog" aria-modal="true" aria-labelledby="ess-slip-title" (keydown.escape)="slip.set(null)">
+      <div class="ess-card-head">
+        <h2 id="ess-slip-title">Payslip · {{ monthName(s.payslip['month']) }} {{ s.payslip['year'] }}</h2>
+        <div class="ess-noprint">
+          <button type="button" class="ess-btn ghost sm" (click)="printSlip()"><i class="pi pi-print" aria-hidden="true"></i> Print</button>
+          <button type="button" class="ess-btn ghost sm" (click)="slip.set(null)" aria-label="Close">✕</button>
+        </div>
+      </div>
+      <p><strong>{{ s.company }}</strong></p>
+      <p>{{ s.employee.firstName }} {{ s.employee.lastName }} · {{ s.employee.designationName || '' }} {{ s.employee.departmentName ? '· ' + s.employee.departmentName : '' }}</p>
+      <table class="ess-table">
+        <tbody>
+          <tr><td>Basic salary</td><td class="num">{{ money(s.payslip['basic_salary']) }}</td></tr>
+          <tr><td>Allowances</td><td class="num">{{ money(s.payslip['allowances']) }}</td></tr>
+          @if (s.payslip['overtime_pay']) { <tr><td>Overtime</td><td class="num">{{ money(s.payslip['overtime_pay']) }}</td></tr> }
+          <tr><td>Deductions</td><td class="num">- {{ money(s.payslip['deductions']) }}</td></tr>
+          <tr class="total"><td>Net pay</td><td class="num">{{ money(s.payslip['net_salary']) }}</td></tr>
+        </tbody>
+      </table>
+      <p class="ess-muted">Status: {{ statusText(s.payslip['status']) }}@if (s.payslip['payment_date']) { · Paid {{ $any(s.payslip['payment_date']) | date:'mediumDate' }} }</p>
+    </div>
+  }
+</div>

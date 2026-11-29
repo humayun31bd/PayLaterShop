@@ -1,0 +1,61 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.js
+
+# Testing
+/coverage
+
+# Production and build outputs
+.next/
+out/
+build/
+dist/
+.astro/
+.angular/
+
+# Environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local
+
+# Database
+*.db
+*.db-journal
+*.db.bak
+*.sqlite
+*.sqlite3
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+
+# Local build artifacts and scratch files (never commit)
+*.tar.gz
+*.tgz
+.tmp_*
+m.ReportsComponent)*
+*SKILL.md
+*SKILL.md.txt
+*_COMPLETE.md
+DEPLOYMENT_STATUS.md
+.env 
+node_modules/
+dist/
+.angular/
+.next/
+*.log
+.env.local
+.env.*.local

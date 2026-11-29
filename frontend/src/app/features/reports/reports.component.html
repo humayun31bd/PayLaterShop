@@ -1,0 +1,249 @@
+<div class="fs">
+  <header class="fs-head">
+    <div>
+      <h1>{{ t('Financial Statements & Reports', 'القوائم والتقارير المالية') }}</h1>
+      <p class="fs-muted">{{ t('Choose the financial year, the period, companies and branches, then Generate.', 'اختر السنة المالية والفترة والشركات والفروع ثم اضغط إنشاء.') }}</p>
+    </div>
+    <button type="button" class="fs-btn fs-btn-ghost" (click)="ar.set(!ar())">
+      <i class="pi pi-globe" aria-hidden="true"></i> {{ ar() ? 'English' : 'العربية' }}
+    </button>
+  </header>
+
+  @if (optionsError()) {
+    <p class="fs-alert fs-alert-err" role="alert">{{ optionsError() }}</p>
+  }
+
+  <!-- Filters: 1 financial year, 2 range or as on, 3 company, 4 branches -->
+  <section class="fs-card fs-filters" [attr.aria-label]="t('Report filters', 'معايير التقرير')">
+    <div class="fs-field">
+      <label for="fs-fy"><span class="fs-step">1</span>{{ t('Financial year', 'السنة المالية') }}</label>
+      @if (!options() && !optionsError()) {
+        <p class="fs-muted">{{ t('Loading...', 'جار التحميل...') }}</p>
+      } @else {
+        <select id="fs-fy" [value]="fyId()" (change)="selectYear($any($event.target).value)">
+          <option value="">{{ t('Select financial year', 'اختر السنة المالية') }}</option>
+          @for (y of options()?.financialYears ?? []; track y.id) {
+            <option [value]="y.id">{{ y.name }}{{ y.isClosed ? ' (closed)' : y.isActive ? ' (active)' : '' }}</option>
+          }
+        </select>
+        @if (fy(); as y) { <small class="fs-muted">{{ y.startDate }} {{ t('to', 'إلى') }} {{ y.endDate }}</small> }
+        @if (options() && !options()!.financialYears.length) {
+          <small class="fs-muted">{{ t('No financial years yet. Create one in Accounting Settings.', 'لا توجد سنوات مالية بعد.') }}</small>
+        }
+      }
+    </div>
+
+    <fieldset class="fs-field" [disabled]="!fy()">
+      <legend><span class="fs-step">2</span>{{ t('Report period', 'فترة التقرير') }}</legend>
+      <div class="fs-seg" role="radiogroup">
+        <label [class.on]="mode() === 'RANGE'"><input type="radio" name="fs-mode" value="RANGE" [checked]="mode() === 'RANGE'" (change)="setMode('RANGE')" /> {{ t('Date range', 'نطاق تاريخ') }}</label>
+        <label [class.on]="mode() === 'AS_ON'"><input type="radio" name="fs-mode" value="AS_ON" [checked]="mode() === 'AS_ON'" (change)="setMode('AS_ON')" /> {{ t('As on', 'كما في') }}</label>
+      </div>
+      <div class="fs-dates">
+        @if (mode() === 'RANGE') {
+          <div>
+            <label for="fs-from" class="fs-small">{{ t('From', 'من') }}</label>
+            <input id="fs-from" type="date" [min]="fy()?.startDate ?? ''" [max]="fy()?.endDate ?? ''" [value]="from()" (change)="from.set($any($event.target).value)" />
+          </div>
+        }
+        <div>
+          <label for="fs-to" class="fs-small">{{ mode() === 'RANGE' ? t('To', 'إلى') : t('As on date', 'كما في تاريخ') }}</label>
+          <input id="fs-to" type="date" [min]="fy()?.startDate ?? ''" [max]="fy()?.endDate ?? ''" [value]="to()" (change)="to.set($any($event.target).value)" />
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="fs-field" [disabled]="!fy()">
+      <legend><span class="fs-step">3</span>{{ t('Company', 'الشركة') }}</legend>
+      <div class="fs-checks">
+        @for (c of options()?.companies ?? []; track c.id) {
+          <label><input type="checkbox" [checked]="companyIds().includes(c.id)" (change)="toggleCompany(c.id, $any($event.target).checked)" /> {{ c.name }}</label>
+        }
+      </div>
+      @if ((options()?.companies?.length ?? 0) > 1) { <small class="fs-muted">{{ t('Tick several companies for a consolidated report.', 'اختر أكثر من شركة لتقرير موحد.') }}</small> }
+    </fieldset>
+
+    <fieldset class="fs-field" [disabled]="!fy()">
+      <legend><span class="fs-step">4</span>{{ t('Branches', 'الفروع') }}</legend>
+      <div class="fs-checks">
+        <label><input type="checkbox" [checked]="!branchIds().length" (change)="allBranches()" /> {{ t('All branches', 'كل الفروع') }}</label>
+        @for (b of branchChoices(); track b.id) {
+          <label><input type="checkbox" [checked]="branchIds().includes(b.id)" (change)="toggleBranch(b.id, $any($event.target).checked)" /> {{ b.label }}</label>
+        }
+        <label><input type="checkbox" [checked]="branchIds().includes(UNASSIGNED)" (change)="toggleBranch(UNASSIGNED, $any($event.target).checked)" /> {{ t('No branch', 'بدون فرع') }}</label>
+      </div>
+      @if (branchIds().length) { <small class="fs-muted">{{ t('Opening balances are company-wide, so branch reports start from movements only.', 'الأرصدة الافتتاحية على مستوى الشركة.') }}</small> }
+    </fieldset>
+
+    <div class="fs-actions">
+      <button type="button" class="fs-btn fs-btn-primary" [class.fs-btn-warn]="stale()" (click)="generate()" [disabled]="!options()">
+        <i class="pi" [class.pi-refresh]="stale()" [class.pi-play]="!stale()" aria-hidden="true"></i>
+        {{ stale() ? t('Update report', 'تحديث التقرير') : t('Generate report', 'إنشاء التقرير') }}
+      </button>
+      <div class="fs-export">
+        <button type="button" class="fs-btn fs-btn-ghost" (click)="export('xlsx')" [disabled]="!current().doc || !!exporting()"><i class="pi pi-file-excel" aria-hidden="true"></i> {{ exporting() === 'xlsx' ? t('Exporting...', 'جار التصدير...') : 'Excel' }}</button>
+        <button type="button" class="fs-btn fs-btn-ghost" (click)="export('pdf')" [disabled]="!current().doc || !!exporting()"><i class="pi pi-file-pdf" aria-hidden="true"></i> {{ exporting() === 'pdf' ? t('Exporting...', 'جار التصدير...') : 'PDF' }}</button>
+        <button type="button" class="fs-btn fs-btn-ghost" (click)="exportAll('xlsx')" [disabled]="!generated() || !!exporting()" [title]="t('All reports in one workbook', 'كل التقارير في ملف واحد')"><i class="pi pi-download" aria-hidden="true"></i> {{ exporting() === 'xlsx-all' ? t('Exporting...', 'جار التصدير...') : t('All to Excel', 'الكل إلى Excel') }}</button>
+        <button type="button" class="fs-btn fs-btn-ghost" (click)="exportAll('pdf')" [disabled]="!generated() || !!exporting()" [title]="t('All reports in one PDF', 'كل التقارير في PDF واحد')"><i class="pi pi-download" aria-hidden="true"></i> {{ exporting() === 'pdf-all' ? t('Exporting...', 'جار التصدير...') : t('All to PDF', 'الكل إلى PDF') }}</button>
+      </div>
+    </div>
+    @if (formError()) { <p class="fs-alert fs-alert-err fs-wide" role="alert">{{ formError() }}</p> }
+    @if (stale()) { <p class="fs-alert fs-alert-warn fs-wide" role="status">{{ t('Filters changed. Click "Update report" to refresh.', 'تم تغيير المعايير. اضغط تحديث التقرير.') }}</p> }
+  </section>
+
+  <!-- Tabs in the requested order -->
+  <div class="fs-tabs" role="tablist">
+    @for (k of tabs; track k; let i = $index) {
+      <button type="button" role="tab" [id]="'fs-tab-' + k" [attr.aria-selected]="tab() === k" [attr.aria-controls]="'fs-panel'" [class.on]="tab() === k" (click)="selectTab(k)">
+        <span class="fs-tabno">{{ i + 1 }}</span> {{ ar() ? titles[k].ar : titles[k].en }}
+      </button>
+    }
+  </div>
+
+  <section id="fs-panel" class="fs-panel" role="tabpanel" [attr.aria-labelledby]="'fs-tab-' + tab()">
+    @if (tab() === 'ledger') {
+      <div class="fs-card fs-ledger-pick">
+        <span class="fs-pick-label">{{ t('Ledger account', 'حساب الأستاذ') }}</span>
+        <span class="fs-pick-value">{{ selectedAccount()?.name ?? t('No account selected', 'لم يتم اختيار حساب') }}</span>
+        <button type="button" class="fs-btn fs-btn-primary" (click)="openPicker('ledger')"><i class="pi pi-search" aria-hidden="true"></i> {{ t('Select account', 'اختر الحساب') }}</button>
+      </div>
+    } @else if (tab() === 'bank-book') {
+      <div class="fs-card fs-ledger-pick">
+        <span class="fs-pick-label">{{ t('Banks', 'البنوك') }}</span>
+        <span class="fs-pick-value">{{ bankLabel() }}</span>
+        <button type="button" class="fs-btn fs-btn-primary" (click)="openPicker('bank-book')"><i class="pi pi-search" aria-hidden="true"></i> {{ t('Select banks', 'اختر البنوك') }}</button>
+        @if (bankIds().length) { <button type="button" class="fs-btn fs-btn-ghost" (click)="pickerFor.set('bank-book'); applyPick(true)">{{ t('All banks', 'كل البنوك') }}</button> }
+      </div>
+    } @else if (tab() === 'general-ledger') {
+      <div class="fs-card fs-ledger-pick">
+        <span class="fs-pick-label">{{ t('Ledgers', 'الحسابات') }}</span>
+        <span class="fs-pick-value">{{ glLabel() }}</span>
+        <button type="button" class="fs-btn fs-btn-primary" (click)="openPicker('general-ledger')"><i class="pi pi-search" aria-hidden="true"></i> {{ t('Select ledgers', 'اختر الحسابات') }}</button>
+        @if (glIds().length) { <button type="button" class="fs-btn fs-btn-ghost" (click)="pickerFor.set('general-ledger'); applyPick(true)">{{ t('All ledgers', 'كل الحسابات') }}</button> }
+      </div>
+    } @else if (levelTab()) {
+      <div class="fs-card fs-level-pick">
+        <span class="fs-pick-label" id="fs-level-label">{{ t('Account level', 'مستوى الحساب') }}</span>
+        <div class="fs-seg" role="radiogroup" aria-labelledby="fs-level-label">
+          @for (l of levels; track l.value) {
+            <button type="button" role="radio" class="fs-seg-btn" [class.on]="level() === l.value" [attr.aria-checked]="level() === l.value"
+              [title]="t(l.hint, l.hintAr)" (click)="setLevel(l.value)">
+              @if (l.value) { <span class="fs-seg-num">{{ l.value }}</span> }
+              {{ t(l.label, l.labelAr) }}
+            </button>
+          }
+        </div>
+        <span class="fs-level-hint">{{ t(levelHint().hint, levelHint().hintAr) }}</span>
+      </div>
+    }
+
+    @if (pickerOpen()) {
+      <div class="fs-modal-backdrop" (click)="pickerOpen.set(false)"></div>
+      <div class="fs-modal" role="dialog" aria-modal="true" aria-labelledby="fs-pick-title" (keydown.escape)="pickerOpen.set(false)">
+        <div class="fs-modal-head">
+          <h2 id="fs-pick-title">{{ pickerFor() === 'bank-book' ? t('Select banks', 'اختر البنوك') : pickerFor() === 'general-ledger' ? t('Select ledgers', 'اختر الحسابات') : t('Select ledger account', 'اختر حساب الأستاذ') }}</h2>
+          <button type="button" class="fs-btn fs-btn-ghost" (click)="pickerOpen.set(false)" [attr.aria-label]="t('Close', 'إغلاق')"><i class="pi pi-times" aria-hidden="true"></i></button>
+        </div>
+        <div class="fs-modal-filters">
+          <input id="fs-acc-q" type="search" autofocus [placeholder]="t('Filter by account name', 'تصفية باسم الحساب')" [value]="accountSearch()" (input)="accountSearch.set($any($event.target).value)" />
+          @if (pickerFor() !== 'bank-book') {
+          <select [attr.aria-label]="t('Account type', 'نوع الحساب')" [value]="accountType()" (change)="accountType.set($any($event.target).value)">
+            <option value="">{{ t('All types', 'كل الأنواع') }}</option>
+            @for (ty of accountTypes; track ty) { <option [value]="ty">{{ ty }}</option> }
+          </select>
+          }
+        </div>
+        <div class="fs-scroll fs-modal-grid">
+          <table class="fs-table fs-pick-table">
+            <thead><tr>@if (multiPick()) { <th scope="col" class="fs-chk"><input type="checkbox" [attr.aria-label]="t('Select all shown', 'تحديد الكل')" [checked]="accountChoices().length > 0 && allShownPicked()" (change)="selectAllShown($any($event.target).checked)" /></th> }<th scope="col">{{ t('Account Name', 'اسم الحساب') }}</th><th scope="col">{{ t('Type', 'النوع') }}</th>@if (multiCompany()) { <th scope="col">{{ t('Company', 'الشركة') }}</th> }</tr></thead>
+            <tbody>
+              @for (a of accountChoices(); track a.id) {
+                <tr tabindex="0" [class.sel]="multiPick() ? draft().has(a.id) : a.id === accountId()" (click)="choose(a.id)" (keydown.enter)="choose(a.id)">
+                  @if (multiPick()) { <td class="fs-chk"><input type="checkbox" tabindex="-1" [checked]="draft().has(a.id)" (click)="$event.stopPropagation(); choose(a.id)" [attr.aria-label]="a.name" /></td> }
+                  <td>{{ a.name }}</td><td>{{ a.type }}</td>@if (multiCompany()) { <td>{{ companyName(a.companyId) }}</td> }
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="fs-center fs-muted">{{ t('No accounts match.', 'لا توجد حسابات مطابقة.') }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="fs-modal-foot">
+          <p class="fs-muted">{{ accountChoices().length }} {{ t('accounts', 'حساب') }}@if (multiPick()) { · {{ draft().size }} {{ t('selected (none = all)', 'محدد (لا شيء = الكل)') }} }</p>
+          @if (multiPick()) {
+            <div class="fs-export">
+              <button type="button" class="fs-btn fs-btn-ghost" (click)="clearDraft()">{{ t('Clear', 'مسح') }}</button>
+              <button type="button" class="fs-btn fs-btn-primary" (click)="applyPick()">{{ t('Apply', 'تطبيق') }}</button>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (!generated()) {
+      <div class="fs-card fs-empty">
+        <i class="pi pi-chart-bar" aria-hidden="true"></i>
+        <h2>{{ t('Ready to generate', 'جاهز للإنشاء') }}</h2>
+        <p>{{ t('Select the financial year first, then the period, company and branches, and click Generate report.', 'اختر السنة المالية ثم الفترة والشركة والفروع واضغط إنشاء التقرير.') }}</p>
+      </div>
+    } @else {
+      @let s = current();
+      @if (s.loading) {
+        <p class="fs-card fs-muted fs-center"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> {{ t('Generating...', 'جار الإنشاء...') }}</p>
+      } @else if (s.error) {
+        <p class="fs-alert fs-alert-err" role="alert">{{ s.error }}</p>
+      } @else if (tab() === 'ledger' && !generated()?.accountId) {
+        <p class="fs-card fs-muted fs-center">{{ t('Choose a ledger account above to see its ledger.', 'اختر حسابا لعرض دفتر الأستاذ.') }}</p>
+      } @else if (s.doc; as d) {
+        <div class="fs-card fs-report">
+          <div class="fs-report-head">
+            <h2>{{ ar() ? titles[tab()].ar : d.title }}</h2>
+            @for (line of d.subtitle; track $index) { <p class="fs-muted">{{ line }}</p> }
+          </div>
+
+          @if (d.summary?.length) {
+            <div class="fs-summary">
+              @for (x of d.summary; track x.label) {
+                <div class="fs-stat" [class.ok]="x.tone === 'ok'" [class.bad]="x.tone === 'bad'">
+                  <span>{{ x.label }}</span><strong>{{ x.value | number: '1.2-2' }}</strong>
+                </div>
+              }
+            </div>
+          }
+
+          @for (tb of d.tables; track tb.title) {
+            <div class="fs-table-block">
+              @if (d.tables.length > 1) {
+                <button type="button" class="fs-table-title" [attr.aria-expanded]="!collapsed().has(tb.title)" (click)="toggleTable(tb.title)">
+                  <i class="pi" [class.pi-chevron-down]="!collapsed().has(tb.title)" [class.pi-chevron-right]="collapsed().has(tb.title)" aria-hidden="true"></i> {{ tb.title }}
+                </button>
+              }
+              @if (!collapsed().has(tb.title)) {
+                <div class="fs-scroll">
+                  <table class="fs-table">
+                    <thead>
+                      @if (tb.groups) { <tr class="fs-group-row">@for (g of tb.groups; track $index) { <th scope="colgroup" [attr.colspan]="g.span">{{ g.label }}</th> }</tr> }
+                      <tr>@for (c of tb.columns; track $index) { <th scope="col" [class.num]="c.align === 'right'">{{ c.label }}</th> }</tr></thead>
+                    <tbody>
+                      @for (r of tb.rows; track $index) {
+                        <tr [class]="'k-' + r.kind">
+                          @for (c of r.cells; track $index; let ci = $index) {
+                            <td [class.num]="tb.columns[ci]?.align === 'right'" [style.padding-inline-start.rem]="ci === (r.nameCol ?? 1) && r.indent ? 0.6 + r.indent * 1.1 : null">
+                              @if (isNum(c)) { <span [class.neg]="c < 0">{{ c | number: '1.2-2' }}</span> } @else { {{ c ?? '' }} }
+                            </td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+          } @empty {
+            <p class="fs-muted fs-center">{{ t('No transactions for the selected filters.', 'لا توجد حركات للمعايير المحددة.') }}</p>
+          }
+        </div>
+      }
+    }
+  </section>
+</div>

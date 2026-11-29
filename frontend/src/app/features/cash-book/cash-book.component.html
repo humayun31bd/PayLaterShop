@@ -1,0 +1,82 @@
+<div class="cb-page">
+  <div class="cb-header">
+    <h1 class="cb-title">Cash Book Register</h1>
+    <a routerLink="/cash-book/create" class="cb-add p-button p-component">
+      <i class="pi pi-plus" aria-hidden="true"></i><span>Add Transaction</span>
+    </a>
+  </div>
+
+  <!-- KPI cards -->
+  @if (summaryLoading() && !summary()) {
+    <div class="progress-track" role="progressbar" aria-label="Loading summary">
+      <div class="progress-bar"></div>
+    </div>
+  } @else if (summary(); as s) {
+    <div class="summary-grid">
+      <div class="summary-card" style="background: #f0fdf4; border: 1px solid #86efac;">
+        <div class="summary-label">Total Receipts (Dr)</div>
+        <div class="summary-value" style="color: #059669;">{{ s.totalIn | number: '1.2-2' }}</div>
+      </div>
+      <div class="summary-card" style="background: #fef2f2; border: 1px solid #fca5a5;">
+        <div class="summary-label">Total Payments (Cr)</div>
+        <div class="summary-value" style="color: #dc2626;">{{ s.totalOut | number: '1.2-2' }}</div>
+      </div>
+      <div class="summary-card" style="background: #eff6ff; border: 1px solid #93c5fd;">
+        <div class="summary-label">Closing Cash Balance</div>
+        <div class="summary-value" style="color: #2563eb;">{{ s.closingBalance | number: '1.2-2' }}</div>
+      </div>
+    </div>
+  }
+
+  <!-- Ledger -->
+  <section class="ledger-card">
+    <div class="ledger-head">
+      <h2 class="ledger-title">Cash Receipts &amp; Payments Ledger</h2>
+      <p-button icon="pi pi-refresh" label="Refresh" [outlined]="true" size="small" [loading]="loading()" (onClick)="refresh()" />
+    </div>
+
+    @if (loading() && entries().length === 0) {
+      <div class="cb-state" role="status">
+        <i class="pi pi-spin pi-spinner text-2xl text-primary" aria-hidden="true"></i>
+        <span>Loading…</span>
+      </div>
+    } @else if (error()) {
+      <p class="text-center" style="color: #dc2626;" role="alert">Error: {{ error() }}</p>
+    } @else {
+      <div class="table-wrap">
+        <table class="cb-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Voucher No.</th>
+              <th>Particulars</th>
+              <th class="num">Receipts (Dr)</th>
+              <th class="num">Payments (Cr)</th>
+              <th class="num">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of ledger().rows; track r.id) {
+              <tr>
+                <td>{{ r.date | date: 'dd-MMM-yyyy' }}</td>
+                <td style="font-weight: 500;">{{ r.voucherNo }}</td>
+                <td>{{ r.particulars }}</td>
+                <td class="num cb-debit">{{ r.debit !== null ? (r.debit | number: '1.2-2') : '' }}</td>
+                <td class="num cb-credit">{{ r.credit !== null ? (r.credit | number: '1.2-2') : '' }}</td>
+                <td class="num cb-balance">{{ r.balance | number: '1.2-2' }}</td>
+              </tr>
+            }
+            <tr class="cb-footer">
+              <td></td>
+              <td></td>
+              <td>Total / Closing Balance</td>
+              <td class="num" style="color: #059669;">{{ ledger().totalDebit | number: '1.2-2' }}</td>
+              <td class="num" style="color: #dc2626;">{{ ledger().totalCredit | number: '1.2-2' }}</td>
+              <td class="num" style="color: #2563eb;">{{ ledger().closing | number: '1.2-2' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

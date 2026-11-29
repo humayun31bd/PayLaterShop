@@ -1,0 +1,444 @@
+<div class="payroll-container">
+  <div class="page-header">
+    <div class="header-titles">
+      <h1 class="page-title">Payroll Execution Engine & Wage Protection (WPS)</h1>
+      <p class="page-subtitle">
+        {{ periodLabel() }}: salaries calculated from each employee's pay scale policy, attendance, overtime and loans.
+        <app-help-link topic="payroll" />
+      </p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-secondary" (click)="exportWpsCsv()">
+        <i class="pi pi-download"></i><span>{{ isSaudi() ? 'Export WPS (SIF)' : 'Bank Advice (CSV)' }}</span>
+      </button>
+      <button class="btn-primary" (click)="openGenerateDialog()">
+        <i class="pi pi-bolt"></i><span>Run Payroll Cycle</span>
+      </button>
+    </div>
+  </div>
+
+  @if (message(); as m) {
+    <div class="flash" [class.err]="m.type === 'err'">
+      <i class="pi" [class.pi-check-circle]="m.type === 'ok'" [class.pi-exclamation-triangle]="m.type === 'err'"></i>
+      <span>{{ m.text }}</span>
+      <button class="flash-x" (click)="message.set(null)"><i class="pi pi-times"></i></button>
+    </div>
+  }
+
+  <div class="kpi-grid">
+    <div class="kpi-card emerald">
+      <div class="icon-box"><i class="pi pi-wallet"></i></div>
+      <div class="content">
+        <span class="val">{{ tenantSettings.currencySymbol() }} {{ totalNetSalary() | number:'1.0-0' }}</span>
+        <span class="lbl">Total Net Payable ({{ filteredViews().length }} staff)</span>
+      </div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="icon-box"><i class="pi pi-id-card"></i></div>
+      <div class="content">
+        <span class="val">{{ tenantSettings.currencySymbol() }} {{ totalGross() | number:'1.0-0' }}</span>
+        <span class="lbl">Gross (Basic {{ totalBasicSalary() | number:'1.0-0' }})</span>
+      </div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="icon-box"><i class="pi pi-plus-circle"></i></div>
+      <div class="content">
+        <span class="val">{{ tenantSettings.currencySymbol() }} {{ totalAllowances() | number:'1.0-0' }}</span>
+        <span class="lbl">Policy Allowances & Overtime</span>
+      </div>
+    </div>
+    <div class="kpi-card red">
+      <div class="icon-box"><i class="pi pi-minus-circle"></i></div>
+      <div class="content">
+        <span class="val">{{ tenantSettings.currencySymbol() }} {{ totalDeductions() | number:'1.0-0' }}</span>
+        <span class="lbl">Deductions ({{ isSaudi() ? 'GOSI' : 'PF/Tax' }}, Absence, Loans)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-card">
+    <div class="period-controls">
+      <div class="control-group">
+        <label>Month:</label>
+        <select [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set(+$event); onPeriodChange()" class="filter-select">
+          @for (m of months; track m.value) { <option [value]="m.value">{{ m.name }}</option> }
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Year:</label>
+        <select [ngModel]="selectedYear()" (ngModelChange)="selectedYear.set(+$event); onPeriodChange()" class="filter-select">
+          @for (y of years; track y) { <option [value]="y">{{ y }}</option> }
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Department:</label>
+        <select [ngModel]="departmentFilter()" (ngModelChange)="departmentFilter.set($event)" class="filter-select">
+          <option value="ALL">All Departments</option>
+          @for (dept of departments(); track dept) { <option [value]="dept">{{ dept }}</option> }
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Status:</label>
+        <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" class="filter-select">
+          <option value="ALL">All Statuses</option>
+          <option value="DRAFT">Draft</option>
+          <option value="APPROVED">Approved</option>
+          <option value="PAID">Disbursed / Paid</option>
+        </select>
+      </div>
+    </div>
+    <div class="search-box">
+      <i class="pi pi-search search-icon"></i>
+      <input type="text" placeholder="Search employee, department, role..." [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" />
+    </div>
+  </div>
+
+  <div class="tab-nav">
+    <button class="tab-btn" [class.active]="activeTab() === 'ENGINE'" (click)="activeTab.set('ENGINE')"><i class="pi pi-bolt"></i><span>Payroll Engine & Declare</span></button>
+    <button class="tab-btn" [class.active]="activeTab() === 'PAYSHEET'" (click)="activeTab.set('PAYSHEET')"><i class="pi pi-table"></i><span>Department Paysheet</span></button>
+    <button class="tab-btn" [class.active]="activeTab() === 'PAYSLIPS'" (click)="activeTab.set('PAYSLIPS')"><i class="pi pi-receipt"></i><span>Employee Pay Slips</span></button>
+    <button class="tab-btn" [class.active]="activeTab() === 'WPS'" (click)="activeTab.set('WPS')"><i class="pi pi-building"></i><span>Bank Payout & {{ isSaudi() ? 'WPS' : 'Advice' }}</span></button>
+    <button class="tab-btn" [class.active]="activeTab() === 'POLICY'" (click)="activeTab.set('POLICY')"><i class="pi pi-book"></i><span>Pay Policy</span></button>
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state"><i class="pi pi-spin pi-spinner"></i><span>Loading payroll for {{ periodLabel() }}...</span></div>
+  } @else {
+
+  <!-- TAB 1: Engine -->
+  @if (activeTab() === 'ENGINE') {
+    <div class="tab-content">
+      <div class="batch-bar">
+        <div class="batch-info">
+          <i class="pi pi-check-square icon-indigo"></i>
+          <div>
+            <strong>Cycle {{ periodLabel() }}{{ departmentFilter() !== 'ALL' ? ' / ' + departmentFilter() : '' }}</strong>
+            <span class="sub-text">({{ draftCount() }} Draft &bull; {{ approvedCount() }} Approved &bull; {{ paidCount() }} Paid &bull; {{ policyCount() }}/{{ records().length }} on pay scale)</span>
+          </div>
+        </div>
+        <div class="batch-actions">
+          <button class="btn-batch approve" [disabled]="isBatchProcessing() || draftCount() === 0" (click)="executeBatchAction('APPROVE_ALL')"><i class="pi pi-check-circle"></i><span>Approve All Drafts</span></button>
+          <button class="btn-batch pay" [disabled]="isBatchProcessing() || approvedCount() === 0" (click)="executeBatchAction('MARK_ALL_PAID')"><i class="pi pi-credit-card"></i><span>Mark All as Paid</span></button>
+          <button class="btn-batch pay" [disabled]="isBatchProcessing()" (click)="postJournal()" title="Post (or retry) the salary journal for paid salaries using Accounting > Account Mapping > Payroll"><i class="pi pi-book"></i><span>Post to Accounts</span></button>
+          @if (isAdmin()) { <button class="btn-batch clear" [disabled]="isBatchProcessing() || approvedCount() === 0" (click)="reopenAll()" title="Admin only, audited"><i class="pi pi-undo"></i><span>Reopen Approved</span></button> }
+          <button class="btn-batch clear" [disabled]="isBatchProcessing() || draftCount() === 0" (click)="executeBatchAction('DELETE_ALL_DRAFTS')"><i class="pi pi-trash"></i><span>Clear Drafts</span></button>
+        </div>
+      </div>
+
+      <div class="steps">
+        <div class="step" [class.done]="records().length > 0"><span>1</span> Run cycle (Draft)</div>
+        <div class="step" [class.done]="records().length > 0 && draftCount() === 0"><span>2</span> Review &amp; approve (locked)</div>
+        <div class="step" [class.done]="records().length > 0 && paidCount() === records().length"><span>3</span> Bank / WPS file &amp; mark paid</div>
+      </div>
+
+      @if (departmentSummaries().length === 0) {
+        <div class="empty-state">
+          <i class="pi pi-bolt empty-icon"></i>
+          <h3>No payroll calculated for {{ periodLabel() }}</h3>
+          <p>Run the cycle to calculate every active employee from their pay scale, attendance, overtime and loans.</p>
+          <button class="btn-primary" (click)="openGenerateDialog()">Run Payroll Now</button>
+        </div>
+      } @else {
+        <div class="dept-summary-grid">
+          @for (d of departmentSummaries(); track d.departmentName) {
+            <div class="dept-card">
+              <div class="dept-card-header">
+                <div class="dept-title-group">
+                  <div class="dept-icon"><i class="pi pi-briefcase"></i></div>
+                  <div><h4>{{ d.departmentName }}</h4><span class="staff-badge">{{ d.employeeCount }} Staff</span></div>
+                </div>
+                <div class="dept-net-box">
+                  <span class="net-lbl">Net Payroll</span>
+                  <span class="net-val">{{ tenantSettings.currencySymbol() }} {{ d.totalNet | number:'1.0-0' }}</span>
+                </div>
+              </div>
+              <div class="dept-card-body">
+                <div class="stat-line"><span>Basic Salaries:</span><span class="font-bold">{{ d.totalBasic | number:'1.0-0' }}</span></div>
+                <div class="stat-line"><span>Policy Allowances:</span><span class="text-green">+{{ d.totalAllowances | number:'1.0-0' }}</span></div>
+                <div class="stat-line"><span>Overtime Pay:</span><span class="text-purple">+{{ d.totalOvertime | number:'1.0-0' }}</span></div>
+                <div class="stat-line"><span>Deductions:</span><span class="text-red">-{{ d.totalDeductions | number:'1.0-0' }}</span></div>
+              </div>
+              <div class="dept-card-footer">
+                <span class="badge draft">Draft: {{ d.draftCount }}</span>
+                <span class="badge approved">Approved: {{ d.approvedCount }}</span>
+                <span class="badge paid">Paid: {{ d.paidCount }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- TAB 2: Paysheet (columns follow the pay policy) -->
+  @if (activeTab() === 'PAYSHEET') {
+    <div class="tab-content">
+      @if (filteredViews().length === 0) {
+        <div class="empty-state"><i class="pi pi-table empty-icon"></i><h3>No records match the filters</h3><p>Change the period, department, status or search.</p></div>
+      } @else {
+        <div class="sheet-toolbar">
+          <span>Columns follow each employee's pay scale components. Amounts in {{ tenantSettings.currencyCode() }}.</span>
+          <span class="sheet-btns">
+            <button class="btn-secondary" (click)="exportPaysheetXlsx()"><i class="pi pi-file-excel"></i><span>Excel</span></button>
+            <button class="btn-secondary" (click)="printPaysheet()"><i class="pi pi-print"></i><span>Print</span></button>
+          </span>
+        </div>
+        <div class="paysheet-print">
+          <h3 class="print-only">{{ tenantSettings.tenantName() }}: Paysheet {{ periodLabel() }}</h3>
+          <div class="table-container wide">
+            <table class="data-table compact">
+              <thead>
+                <tr>
+                  <th>SL</th><th>Employee</th><th>Dept</th><th>Days P/A</th>
+                  @for (c of earningCols(); track c.code) { <th class="num earn">{{ c.name }}</th> }
+                  <th class="num">Gross</th>
+                  @for (c of deductionCols(); track c.code) { <th class="num ded">{{ c.name }}</th> }
+                  <th class="num">Total Ded.</th><th class="num">Net Payable</th><th>Status</th><th class="actions-col text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (v of filteredViews(); track v.rec.id; let i = $index) {
+                  <tr>
+                    <td>{{ i + 1 }}</td>
+                    <td><div class="emp-cell"><span class="name">{{ v.name }}</span><span class="sub">{{ v.rec.designationName || 'Staff' }}{{ v.onPolicy ? '' : ' (no pay scale)' }}</span></div></td>
+                    <td>{{ v.rec.departmentName || 'General' }}</td>
+                    <td>{{ v.rec.presentDays || 0 }}/{{ v.rec.absentDays || 0 }}</td>
+                    @for (c of earningCols(); track c.code) { <td class="num">{{ amt(v.earnings, c.code) | number:'1.0-2' }}</td> }
+                    <td class="num font-bold">{{ v.gross | number:'1.0-2' }}</td>
+                    @for (c of deductionCols(); track c.code) { <td class="num text-red">{{ amt(v.deductions, c.code) | number:'1.0-2' }}</td> }
+                    <td class="num text-red">{{ v.totalDeductions | number:'1.0-2' }}</td>
+                    <td class="num"><span class="net-val">{{ v.net | number:'1.2-2' }}</span></td>
+                    <td><span class="status-pill" [class.paid]="v.rec.status === 'PAID'" [class.draft]="v.rec.status === 'DRAFT'" [class.approved]="v.rec.status === 'APPROVED'">{{ v.rec.status }}</span></td>
+                    <td class="actions-col text-right">
+                      <div class="actions-group">
+                        @if (v.rec.status === 'DRAFT') { <button class="btn-table-action" (click)="setStatus(v.rec, 'APPROVED')" title="Approve"><i class="pi pi-check-circle"></i></button> }
+                        @if (v.rec.status === 'APPROVED') { <button class="btn-table-action paid-btn" (click)="setStatus(v.rec, 'PAID')" title="Mark as Paid"><i class="pi pi-check"></i><span>Pay</span></button> @if (isAdmin()) { <button class="btn-table-action" (click)="reopen(v.rec)" title="Reopen to Draft (admin, audited)"><i class="pi pi-undo"></i></button> } }
+                        <button class="icon-btn" (click)="viewPayslip(v)" title="View Slip"><i class="pi pi-receipt"></i></button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td></td><td><strong>TOTAL ({{ filteredViews().length }})</strong></td><td></td><td></td>
+                  @for (c of earningCols(); track c.code) { <td class="num"><strong>{{ colTotal('E', c.code) | number:'1.0-2' }}</strong></td> }
+                  <td class="num"><strong>{{ totalGross() | number:'1.0-2' }}</strong></td>
+                  @for (c of deductionCols(); track c.code) { <td class="num"><strong>{{ colTotal('D', c.code) | number:'1.0-2' }}</strong></td> }
+                  <td class="num"><strong>{{ totalDeductions() | number:'1.0-2' }}</strong></td>
+                  <td class="num"><strong>{{ totalNetSalary() | number:'1.2-2' }}</strong></td>
+                  <td></td><td class="actions-col"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p class="in-words"><strong>Net payable in words:</strong> {{ inWords(totalNetSalary()) }}</p>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- TAB 3: Pay slips -->
+  @if (activeTab() === 'PAYSLIPS') {
+    <div class="tab-content">
+      @if (filteredViews().length === 0) {
+        <div class="empty-state"><i class="pi pi-receipt empty-icon"></i><h3>No pay slips for {{ periodLabel() }}</h3><p>Run the payroll cycle first.</p></div>
+      }
+      <div class="slips-grid">
+        @for (v of filteredViews(); track v.rec.id) {
+          <div class="slip-preview-card">
+            <div class="slip-preview-header">
+              <div class="emp-details"><h4>{{ v.name }}</h4><span class="designation">{{ v.rec.designationName || 'Staff' }} &bull; {{ v.rec.departmentName || 'General' }}</span></div>
+              <span class="status-pill" [class.paid]="v.rec.status === 'PAID'" [class.draft]="v.rec.status === 'DRAFT'" [class.approved]="v.rec.status === 'APPROVED'">{{ v.rec.status }}</span>
+            </div>
+            <div class="slip-preview-body">
+              <div class="amount-row"><span class="lbl">Net Take-Home Pay</span><span class="net-display">{{ tenantSettings.currencySymbol() }} {{ v.net | number:'1.2-2' }}</span></div>
+              <div class="meta-row"><span>Gross / Deductions:</span><span>{{ v.gross | number:'1.0-0' }} / {{ v.totalDeductions | number:'1.0-0' }}</span></div>
+              <div class="meta-row"><span>Days present / absent:</span><span>{{ v.rec.presentDays || 0 }} / {{ v.rec.absentDays || 0 }}</span></div>
+              <div class="meta-row"><span>Policy lines:</span><span>{{ v.earnings.length - 1 }} earnings, {{ v.deductions.length }} deductions</span></div>
+            </div>
+            <div class="slip-preview-footer">
+              <button class="btn-slip-view" (click)="viewPayslip(v)"><i class="pi pi-print"></i><span>Open Pay Slip</span></button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- TAB 4: Bank payout / WPS -->
+  @if (activeTab() === 'WPS') {
+    <div class="tab-content">
+      <div class="wps-banner">
+        <div class="wps-info">
+          <div class="wps-icon"><i class="pi pi-shield"></i></div>
+          <div><h3>{{ wpsTitle() }}</h3><p>{{ wpsSubtitle() }}</p></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select [ngModel]="bankFormat()" (ngModelChange)="bankFormat.set($event)" aria-label="Bank file format">
+            @for (b of bankFormats; track b.id) { <option [value]="b.id">{{ b.label }}</option> }
+          </select>
+          <button class="btn-primary" [disabled]="wpsReady().length === 0" (click)="exportBankFile()">
+            <i class="pi pi-download"></i><span>Download ({{ wpsReady().length }})</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="wps-stats">
+        <div><span class="lbl">Ready for bank</span><strong>{{ wpsReady().length }}</strong></div>
+        <div><span class="lbl">Blocked</span><strong class="text-red">{{ wpsBlocked().length }}</strong></div>
+        <div><span class="lbl">Not approved yet</span><strong>{{ filteredViews().length - wpsViews().length }}</strong></div>
+        <div><span class="lbl">Total to disburse</span><strong class="text-indigo">{{ tenantSettings.currencySymbol() }} {{ wpsTotal() | number:'1.2-2' }}</strong></div>
+        @for (m of wpsByMethod(); track m.method) {
+          <div><span class="lbl">{{ m.method }}</span><strong>{{ m.count }} / {{ m.total | number:'1.0-0' }}</strong></div>
+        }
+      </div>
+      @if (wpsTotal() > 0) { <p class="in-words"><strong>In words:</strong> {{ inWords(wpsTotal()) }}</p> }
+
+      @if (wpsViews().length === 0) {
+        <div class="empty-state"><i class="pi pi-lock empty-icon"></i><h3>Nothing approved yet</h3><p>Approve the payroll in the Engine tab. Only APPROVED or PAID salaries go to the bank.</p></div>
+      } @else {
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Employee</th><th>{{ isSaudi() ? 'National / Iqama ID' : 'Department' }}</th><th>Method</th>
+                <th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net Disbursed</th><th>Status</th><th>Readiness</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of wpsViews(); track v.rec.id) {
+                <tr>
+                  <td><strong>{{ v.name }}</strong></td>
+                  <td>{{ isSaudi() ? (v.rec.nationalId || 'N/A') : (v.rec.departmentName || 'General') }}</td>
+                  <td><span class="badge-neutral">{{ v.rec.paymentMethod || 'BANK' }}</span></td>
+                  <td class="num">{{ v.gross | number:'1.2-2' }}</td>
+                  <td class="num text-red">-{{ v.totalDeductions | number:'1.2-2' }}</td>
+                  <td class="num"><strong class="text-indigo">{{ v.net | number:'1.2-2' }}</strong></td>
+                  <td><span class="status-pill" [class.paid]="v.rec.status === 'PAID'" [class.approved]="v.rec.status === 'APPROVED'">{{ v.rec.status }}</span></td>
+                  <td>
+                    @if (v.issues.length === 0) { <span class="wps-status-ready"><i class="pi pi-check"></i> Ready</span> }
+                    @else { <span class="wps-status-blocked"><i class="pi pi-exclamation-triangle"></i> {{ v.issues.join(', ') }}</span> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- TAB 5: Policy reference -->
+  @if (activeTab() === 'POLICY') {
+    <div class="tab-content">
+      <div class="policy-card">
+        <h3><i class="pi pi-book"></i> Rules applied by this payroll engine <app-help-link topic="pay-scale" label="Pay scale help" /></h3>
+        <table class="data-table">
+          <thead><tr><th style="width: 220px">Area</th><th>Policy</th></tr></thead>
+          <tbody>
+            @for (p of policyRules(); track p.area) { <tr><td><strong>{{ p.area }}</strong></td><td>{{ p.rule }}</td></tr> }
+          </tbody>
+        </table>
+        <p class="hint">Change allowances and deductions in <a routerLink="/hr/payroll-policy">Payroll Policy &amp; Pay Scales</a>, then re-run the cycle. Only DRAFT salaries are recalculated.</p>
+      </div>
+    </div>
+  }
+  }
+
+  <!-- Run cycle dialog -->
+  @if (showGenerateDialog()) {
+    <div class="modal-overlay" (click)="showGenerateDialog.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-titles"><h2 class="modal-title">Run Payroll Cycle</h2><p class="modal-subtitle">Calculates DRAFT salaries from pay scales, attendance, overtime and loans. Approved/paid salaries are not changed.</p></div>
+          <button class="close-btn" (click)="showGenerateDialog.set(false)"><i class="pi pi-times"></i></button>
+        </div>
+        <form [formGroup]="generateForm" (ngSubmit)="executeGeneratePayroll()">
+          <div class="modal-body">
+            <div class="form-grid">
+              <div class="form-group"><label>Payroll Month <span class="required">*</span></label>
+                <select formControlName="month">@for (m of months; track m.value) { <option [value]="m.value">{{ m.name }}</option> }</select></div>
+              <div class="form-group"><label>Payroll Year <span class="required">*</span></label>
+                <select formControlName="year">@for (y of years; track y) { <option [value]="y">{{ y }}</option> }</select></div>
+              <div class="form-group full-width"><label>Scope / Department</label>
+                <select formControlName="departmentName"><option value="ALL">All Company Staff</option>@for (dept of departments(); track dept) { <option [value]="dept">{{ dept }}</option> }</select></div>
+              <div class="form-group full-width"><label>Attendance cycle:</label>
+                <div class="preset-buttons">
+                  <button type="button" class="btn-preset" (click)="setPeriodPreset('FULL_MONTH')">1st to Month End</button>
+                  <button type="button" class="btn-preset" (click)="setPeriodPreset('26_TO_25')">26th to 25th</button>
+                </div></div>
+              <div class="form-group"><label>Cycle Start Date</label><input type="date" formControlName="startDate" /></div>
+              <div class="form-group"><label>Cycle End Date</label><input type="date" formControlName="endDate" /></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-cancel" (click)="showGenerateDialog.set(false)">Cancel</button>
+            <button type="submit" class="btn-submit" [disabled]="isGenerating()">
+              @if (isGenerating()) { <i class="pi pi-spin pi-spinner"></i><span>Calculating...</span> } @else { <i class="pi pi-bolt"></i><span>Generate Payroll</span> }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Pay slip -->
+  @if (showPayslipDialog() && selectedPayslip(); as ps) {
+    <div class="modal-overlay" (click)="closePayslipDialog()">
+      <div class="modal-card payslip-card" (click)="$event.stopPropagation()">
+        <div class="modal-header no-print">
+          <div class="modal-titles"><h2 class="modal-title">Employee Pay Slip</h2><p class="modal-subtitle">Every line comes from the pay scale policy and the payroll rules</p></div>
+          <div class="header-btns">
+            <button class="btn-primary-sm" (click)="printPayslip()"><i class="pi pi-print"></i><span>Print Slip</span></button>
+            <button class="close-btn" (click)="closePayslipDialog()"><i class="pi pi-times"></i></button>
+          </div>
+        </div>
+        <div class="payslip-content">
+          <div class="slip-brand">
+            <div class="brand-left">
+              @if (tenantSettings.logoUrl()) { <img [src]="tenantSettings.logoUrl()" alt="" class="slip-logo" /> }
+              <h2>{{ tenantSettings.tenantName() || 'Company' }}</h2>
+              <p>{{ tenantSettings.tenantAddress() }}</p>
+            </div>
+            <div class="brand-right"><span class="slip-title">PAYSLIP</span><span class="slip-period">{{ months[ps.rec.month - 1]?.name }} {{ ps.rec.year }}</span></div>
+          </div>
+          <div class="slip-divider"></div>
+          <div class="slip-meta-grid">
+            <div class="meta-item"><span class="label">Employee:</span><span class="val">{{ ps.name }}</span></div>
+            <div class="meta-item"><span class="label">Designation:</span><span class="val">{{ ps.rec.designationName || 'Staff' }}</span></div>
+            <div class="meta-item"><span class="label">Department:</span><span class="val">{{ ps.rec.departmentName || 'General' }}</span></div>
+            <div class="meta-item"><span class="label">{{ isSaudi() ? 'National / Iqama ID' : 'National ID' }}:</span><span class="val">{{ ps.rec.nationalId || '-' }}</span></div>
+            <div class="meta-item"><span class="label">Cycle:</span><span class="val">{{ ps.rec.startDate || '-' }} to {{ ps.rec.endDate || '-' }}</span></div>
+            <div class="meta-item"><span class="label">Days present / absent:</span><span class="val">{{ ps.rec.presentDays || 0 }} / {{ ps.rec.absentDays || 0 }}</span></div>
+            <div class="meta-item"><span class="label">Status:</span><span class="val font-bold">{{ ps.rec.status }}</span></div>
+            <div class="meta-item"><span class="label">Paid on:</span><span class="val">{{ ps.rec.paymentDate ? (ps.rec.paymentDate | date:'mediumDate') : 'Pending' }}</span></div>
+          </div>
+          <div class="breakdown-grid">
+            <div class="breakdown-column">
+              <div class="col-head green"><span>Earnings</span><span>{{ tenantSettings.currencyCode() }}</span></div>
+              @for (l of ps.earnings; track $index) {
+                <div class="col-row"><span>{{ l.name }} <small class="rule">{{ l.rule }}</small></span><span>{{ l.amount | number:'1.2-2' }}</span></div>
+              }
+              <div class="col-row total"><span>Gross Salary</span><span>{{ ps.gross | number:'1.2-2' }}</span></div>
+            </div>
+            <div class="breakdown-column">
+              <div class="col-head red"><span>Deductions</span><span>{{ tenantSettings.currencyCode() }}</span></div>
+              @for (l of ps.deductions; track $index) {
+                <div class="col-row"><span>{{ l.name }} <small class="rule">{{ l.rule }}</small></span><span>{{ l.amount | number:'1.2-2' }}</span></div>
+              } @empty { <div class="col-row"><span>No deductions</span><span>0.00</span></div> }
+              <div class="col-row total"><span>Total Deductions</span><span>{{ ps.totalDeductions | number:'1.2-2' }}</span></div>
+            </div>
+          </div>
+          <div class="slip-total-box">
+            <span class="total-label">NET TAKE-HOME PAY:</span>
+            <span class="total-amount">{{ tenantSettings.currencySymbol() }} {{ ps.net | number:'1.2-2' }}</span>
+          </div>
+          <p class="in-words"><strong>In words:</strong> {{ inWords(ps.net) }}</p>
+          <div class="slip-signs"><span>Prepared by</span><span>Checked by</span><span>Employee signature</span></div>
+          <div class="slip-footer"><p>Computer-generated pay slip.</p></div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

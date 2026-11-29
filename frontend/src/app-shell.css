@@ -1,0 +1,315 @@
+/* ==========================================================================
+   App shell + HRM "Board" design (light + dark), responsive.
+   One look across the ERP, taken from the recruitment Viva console:
+   paper/ink light, deep navy dark, hairline rules, jade action, tabular numbers.
+   Dark mode is driven by <html class="app-dark"> (AppThemeService).
+   Component colour overrides for dark live in app-dark-theme.css (generated).
+   ========================================================================== */
+
+:root {
+  --app-page: #f6f5f1;
+  --app-panel: #ffffff;
+  --app-sunken: #f4f2ec;
+  --app-ink: #14213d;
+  --app-ink-2: #3d4a63;
+  --app-ink-3: #5f6b80;
+  --app-rule: #e4e0d6;
+  --app-rule-strong: #cfc9bb;
+  --app-accent: #0f6e5c;
+  --app-accent-hover: #0b5a4b;
+  --app-accent-soft: #e3f1ec;
+  --app-on-accent: #ffffff;
+  --app-shadow: 0 1px 0 rgba(20, 33, 61, .04), 0 8px 24px -16px rgba(20, 33, 61, .18);
+  --app-radius: 14px;
+  --app-radius-ctl: 8px;
+  --app-font: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Bengali', system-ui, sans-serif;
+  /* sidebar (ink) */
+  --sidebar-bg: #101a2e;
+  --sidebar-bg-hover: #18243b;
+  --sidebar-bg-active: rgba(63, 191, 155, .14);
+  --sidebar-text-primary: #eef2f7;
+  --sidebar-text-secondary: #a9b3c4;
+  --sidebar-text-muted: #7d889c;
+  --sidebar-divider: #1d2a42;
+  --sidebar-search-bg: #172238;
+  --bg-light: var(--app-page);
+  --text-primary: var(--app-ink);
+  --border: var(--app-rule);
+  color-scheme: light;
+}
+
+html.app-dark {
+  --app-page: #0b111c;
+  --app-panel: #151d2c;
+  --app-sunken: #111827;
+  --app-ink: #e7ecf3;
+  --app-ink-2: #c3cbd8;
+  --app-ink-3: #9aa5b8;
+  --app-rule: #243046;
+  --app-rule-strong: #33415c;
+  --app-accent: #3fbf9b;
+  --app-accent-hover: #5fd3b1;
+  --app-accent-soft: rgba(63, 191, 155, .14);
+  --app-on-accent: #06261f;
+  --app-shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 12px 32px -18px rgba(0, 0, 0, .6);
+  --sidebar-bg: #0a0f19;
+  --sidebar-bg-hover: #131b2a;
+  --sidebar-divider: #1a2335;
+  --sidebar-search-bg: #121a29;
+  --bg-light: var(--app-page);
+  --bg-card: var(--app-panel);
+  --text-primary: var(--app-ink);
+  --text-secondary: var(--app-ink-3);
+  --border: var(--app-rule);
+  color-scheme: dark;
+}
+
+/* ---------- Base ---------- */
+html.app-dark, html.app-dark body { background: var(--app-page) !important; color: var(--app-ink); }
+html, body { transition: background-color .2s ease; }
+html.app-dark ::-webkit-scrollbar-track { background: var(--app-sunken); }
+html.app-dark ::-webkit-scrollbar-thumb { background: var(--app-rule-strong); }
+html.app-dark ::selection { background: rgba(63, 191, 155, .35); }
+
+/* ---------- Shell: sidebar ---------- */
+.erp-wrapper { background: var(--app-page) !important; color: var(--app-ink) !important; }
+.erp-sidebar { box-shadow: 1px 0 0 var(--sidebar-divider); }
+.erp-sidebar .nav-item.active {
+  background: var(--sidebar-bg-active) !important;
+  color: #ffffff !important;
+  border-left: 3px solid #3fbf9b !important;
+}
+.erp-sidebar .nav-item.active .nav-icon { color: #3fbf9b !important; }
+.erp-sidebar .nav-item:focus-visible, .erp-sidebar .group-header:focus-visible { outline: 2px solid #3fbf9b; outline-offset: -2px; }
+.erp-sidebar .brand-title { letter-spacing: -0.01em; font-family: var(--app-font); }
+
+/* ---------- Shell: top bar ---------- */
+.erp-topbar {
+  background: color-mix(in srgb, var(--app-panel) 88%, transparent) !important;
+  border-bottom: 1px solid var(--app-rule) !important;
+  backdrop-filter: saturate(1.4) blur(8px);
+  gap: 12px;
+}
+.erp-topbar .topbar-left { gap: 10px; min-width: 0; }
+.app-crumb { display: flex; align-items: center; gap: 8px; min-width: 0; font-family: var(--app-font); }
+.app-crumb .app-crumb-group { font-size: 12px; font-weight: 600; color: var(--app-ink-3); white-space: nowrap; }
+.app-crumb .app-crumb-sep { color: var(--app-rule-strong); }
+.app-crumb .app-crumb-page { font-size: 14px; font-weight: 700; color: var(--app-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-width: 40px; height: 40px; padding: 0 12px; border-radius: 10px;
+  background: var(--app-panel); color: var(--app-ink-2); border: 1px solid var(--app-rule-strong);
+  font: 600 13px/1 var(--app-font); cursor: pointer; transition: background-color .12s ease, color .12s ease, border-color .12s ease;
+}
+.app-icon-btn:hover { background: var(--app-sunken); color: var(--app-ink); border-color: var(--app-ink-3); }
+.app-icon-btn:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.app-menu-btn { display: none; }
+
+/* ---------- Page viewport ---------- */
+.page-viewport { background: var(--app-page); }
+
+/* ==========================================================================
+   HRM pages (host .hr-skin on <main> when the route is /hr/*)
+   Restyles the shared HR class vocabulary into the Viva board look.
+   ========================================================================== */
+.hr-skin { font-family: var(--app-font); font-feature-settings: 'tnum' 1, 'cv11' 1; }
+
+/* Page header becomes the board header panel */
+.hr-skin .page-header,
+.hr-skin header.head {
+  background: var(--app-panel) !important;
+  border: 1px solid var(--app-rule) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--app-shadow) !important;
+  padding: clamp(16px, 2.2vw, 24px) !important;
+  margin-bottom: 18px !important;
+  position: relative;
+  overflow: hidden;
+  display: flex !important; flex-wrap: wrap; gap: 14px; align-items: flex-end !important; justify-content: space-between;
+}
+.hr-skin .page-header::before,
+.hr-skin header.head::before {
+  content: var(--hr-eyebrow, 'HUMAN RESOURCES');
+  display: inline-block; flex-basis: 100%;
+  font: 700 10.5px/1 'IBM Plex Mono', monospace; letter-spacing: .08em;
+  color: var(--app-accent); margin-bottom: -4px;
+}
+.hr-skin .page-header::after,
+.hr-skin header.head::after {
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 3px;
+  background: linear-gradient(90deg, var(--app-accent), color-mix(in srgb, var(--app-accent) 15%, transparent) 60%, transparent);
+}
+.hr-skin .page-title, .hr-skin header.head h1, .hr-skin .page-header h1 {
+  font-family: var(--app-font) !important;
+  font-size: clamp(1.3rem, 1.05rem + .9vw, 1.75rem) !important;
+  font-weight: 750 !important; letter-spacing: -0.02em !important; line-height: 1.15 !important;
+  color: var(--app-ink) !important; margin: 0 0 6px !important;
+}
+.hr-skin .page-subtitle, .hr-skin header.head .sub, .hr-skin .page-header p {
+  color: var(--app-ink-3) !important; font-size: 14px !important; line-height: 1.5 !important; max-width: 70ch; margin: 0 !important;
+}
+.hr-skin .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* KPI cards become board metric tiles */
+.hr-skin .kpi-grid { gap: 12px !important; }
+.hr-skin .kpi-card {
+  background: var(--app-panel) !important; border: 1px solid var(--app-rule) !important; border-radius: var(--app-radius) !important;
+  box-shadow: var(--app-shadow) !important; position: relative; overflow: hidden;
+  transition: transform .15s ease, border-color .15s ease;
+}
+.hr-skin .kpi-card:hover { transform: translateY(-1px); border-color: var(--app-rule-strong) !important; }
+.hr-skin .kpi-card .val, .hr-skin .kpi-card .kpi-value { font-size: clamp(1.35rem, 1.1rem + .6vw, 1.75rem) !important; font-weight: 750 !important; letter-spacing: -0.02em; color: var(--app-ink) !important; font-variant-numeric: tabular-nums; }
+.hr-skin .kpi-card .lbl, .hr-skin .kpi-card .kpi-label { color: var(--app-ink-3) !important; font-size: 12px !important; font-weight: 600 !important; }
+.hr-skin .kpi-card .icon-box, .hr-skin .kpi-icon-box { border-radius: 12px !important; }
+
+/* Panels: filter bars, tables, section cards */
+.hr-skin :is(.filter-card, .table-container, .card, .section-card, .panel-card, .card-box, .toolbar-card, .form-shell, .dept-card, .grade-card, .step-card, .org-card, .emp-card) {
+  background: var(--app-panel) !important; border: 1px solid var(--app-rule) !important; border-radius: var(--app-radius) !important; box-shadow: var(--app-shadow) !important;
+}
+.hr-skin .filter-card { padding: 14px !important; }
+
+/* Controls */
+.hr-skin :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  background: var(--app-panel) !important; color: var(--app-ink) !important;
+  border: 1px solid var(--app-rule-strong) !important; border-radius: var(--app-radius-ctl) !important;
+  min-height: 40px; font-family: var(--app-font); font-size: 14px;
+}
+.hr-skin :is(input, select, textarea):focus { border-color: var(--app-accent) !important; box-shadow: 0 0 0 3px var(--app-accent-soft) !important; outline: none !important; }
+.hr-skin :is(input, textarea)::placeholder { color: var(--app-ink-3) !important; opacity: 1; }
+.hr-skin label { color: var(--app-ink-2); }
+.hr-skin input[type="checkbox"], .hr-skin input[type="radio"] { accent-color: var(--app-accent); }
+
+/* Buttons: jade primary, quiet secondary */
+.hr-skin :is(.btn-primary, .btn-submit, .btn-batch, .btn-primary-sm) {
+  background: var(--app-accent) !important; color: var(--app-on-accent) !important; border: 1px solid transparent !important;
+  border-radius: 10px !important; font-weight: 650 !important; min-height: 40px;
+  box-shadow: 0 1px 0 rgba(0,0,0,.08) !important; background-image: none !important;
+}
+.hr-skin :is(.btn-primary, .btn-submit, .btn-batch, .btn-primary-sm):hover:not(:disabled) { background: var(--app-accent-hover) !important; }
+.hr-skin :is(.btn-outline, .btn-secondary, .btn-cancel, .btn-sm-outline, .btn-preset, .btn-table-action, .btn-slip-view, .btn-sm) {
+  background: var(--app-panel) !important; color: var(--app-ink) !important; border: 1px solid var(--app-rule-strong) !important; border-radius: 10px !important; font-weight: 600 !important;
+}
+.hr-skin :is(.btn-outline, .btn-secondary, .btn-cancel, .btn-sm-outline, .btn-preset, .btn-table-action, .btn-slip-view, .btn-sm):hover:not(:disabled) { background: var(--app-sunken) !important; border-color: var(--app-ink-3) !important; }
+.hr-skin :is(button, a):focus-visible { outline: 2px solid var(--app-accent) !important; outline-offset: 2px !important; }
+.hr-skin button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Tabs: underline ledger tabs, scroll sideways on small screens */
+.hr-skin :is(.tab-nav, .tabs, .modal-tabs, .view-mode-buttons) {
+  display: flex !important; gap: 2px !important; overflow-x: auto; scrollbar-width: none;
+  background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--app-rule) !important; border-radius: 0 !important; padding: 0 2px !important; box-shadow: none !important;
+}
+.hr-skin :is(.tab-nav, .tabs, .modal-tabs)::-webkit-scrollbar { display: none; }
+.hr-skin :is(.tab-btn, .tabs > button, .modal-tabs > button) {
+  background: transparent !important; color: var(--app-ink-3) !important; border: 0 !important; border-radius: 0 !important;
+  border-bottom: 2px solid transparent !important; padding: 12px 14px !important; margin-bottom: -1px; white-space: nowrap; font-weight: 650 !important; box-shadow: none !important;
+}
+.hr-skin :is(.tab-btn, .tabs > button, .modal-tabs > button):hover { color: var(--app-ink) !important; }
+.hr-skin :is(.tab-btn, .tabs > button, .modal-tabs > button):is(.active, [aria-selected="true"]) { color: var(--app-ink) !important; border-bottom-color: var(--app-accent) !important; }
+
+/* Tables: ledger rows, sticky header, numbers aligned */
+.hr-skin :is(.data-table, table) { font-variant-numeric: tabular-nums; }
+.hr-skin .data-table thead th {
+  background: var(--app-sunken) !important; color: var(--app-ink-3) !important; font-size: 12px !important; font-weight: 650 !important;
+  text-transform: none !important; letter-spacing: 0 !important; border-bottom: 1px solid var(--app-rule-strong) !important;
+  position: sticky; top: 0; z-index: 1;
+}
+.hr-skin .data-table tbody td { border-bottom: 1px solid var(--app-rule) !important; color: var(--app-ink-2); }
+.hr-skin .data-table tbody tr:hover > td { background: color-mix(in srgb, var(--app-accent) 5%, transparent) !important; }
+.hr-skin .table-container { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+
+/* Status chips: tint + ink */
+.hr-skin :is(.status-pill, .status-chip, .type-pill, .badge, .chip, .duration-badge, .installment-badge, .rate-badge, .dept-badge, .badge-count, .badge-neutral) {
+  border-radius: 999px !important; font-weight: 650 !important; font-size: 12px !important; padding: 3px 10px !important; white-space: nowrap;
+}
+
+/* Empty + loading states */
+.hr-skin :is(.empty-state, .loading-state) {
+  background: var(--app-panel) !important; border: 1px dashed var(--app-rule-strong) !important; border-radius: var(--app-radius) !important;
+  color: var(--app-ink-3) !important; padding: clamp(28px, 6vw, 56px) 16px !important; text-align: center;
+}
+.hr-skin .empty-state .empty-icon { color: var(--app-accent) !important; opacity: .8; }
+
+/* Modals: viewport-fitted, header and footer fixed, body scrolls, bottom sheet on phones */
+.hr-skin .modal-overlay {
+  background: rgba(14, 20, 32, .55) !important; backdrop-filter: blur(3px);
+  padding: clamp(8px, 3vh, 32px) 12px !important; display: flex !important; align-items: center !important; justify-content: center !important; overflow: hidden !important;
+}
+.hr-skin .modal-card {
+  background: var(--app-panel) !important; border: 1px solid var(--app-rule) !important; border-radius: 18px !important;
+  box-shadow: 0 30px 80px -30px rgba(14, 20, 32, .55) !important;
+  max-height: calc(100dvh - 2 * clamp(8px, 3vh, 32px)) !important; display: flex !important; flex-direction: column; overflow: hidden !important; width: min(100%, var(--modal-w, 640px));
+}
+.hr-skin .modal-card > form { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.hr-skin .modal-header { flex: 0 0 auto; border-bottom: 1px solid var(--app-rule) !important; background: var(--app-panel) !important; }
+.hr-skin .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto !important; overscroll-behavior: contain; }
+.hr-skin .modal-footer { flex: 0 0 auto; border-top: 1px solid var(--app-rule) !important; background: var(--app-sunken) !important; }
+.hr-skin .modal-title { color: var(--app-ink) !important; letter-spacing: -0.01em; }
+.hr-skin .modal-subtitle { color: var(--app-ink-3) !important; }
+.hr-skin .close-btn { border-radius: 10px !important; min-width: 40px; min-height: 40px; }
+
+/* Forms: one column on phones */
+.hr-skin .form-grid { gap: 14px !important; }
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+@media (max-width: 991px) {
+  .app-menu-btn { display: inline-flex; }
+  /* Sidebar becomes an off-canvas drawer */
+  .erp-wrapper .erp-sidebar {
+    position: fixed !important; left: 0; top: 0; bottom: 0; height: 100dvh !important; width: 280px !important;
+    transform: translateX(-100%); transition: transform .22s cubic-bezier(.4,0,.2,1) !important; z-index: 1000 !important;
+    box-shadow: 0 0 0 100vmax rgba(0,0,0,0);
+  }
+  .erp-wrapper.mobile-nav-open .erp-sidebar { transform: translateX(0); box-shadow: 24px 0 60px -20px rgba(0,0,0,.5); }
+  .app-scrim { position: fixed; inset: 0; background: rgba(8, 12, 20, .5); z-index: 999; backdrop-filter: blur(2px); animation: appFade .18s ease; }
+  .erp-main { width: 100%; }
+  .erp-topbar { padding: 0 12px !important; }
+}
+@media (max-width: 768px) {
+  .page-viewport { padding: 12px !important; }
+  .hr-skin .page-header, .hr-skin header.head { border-radius: 14px !important; align-items: flex-start !important; }
+  .hr-skin .header-actions { width: 100%; }
+  .hr-skin .header-actions > * { flex: 1 1 auto; justify-content: center; }
+  .hr-skin .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .hr-skin .kpi-card { padding: 14px !important; gap: 10px !important; }
+  .hr-skin .kpi-card .icon-box { width: 38px !important; height: 38px !important; }
+  .hr-skin .filter-card { flex-direction: column; align-items: stretch !important; }
+  .hr-skin .filter-card :is(.search-box, .filter-controls, .filter-group) { width: 100%; min-width: 0 !important; }
+  .hr-skin .filter-card :is(.filter-controls, .filter-group) { flex-wrap: wrap; }
+  .hr-skin .filter-card select { width: 100%; }
+  .hr-skin .form-grid { grid-template-columns: 1fr !important; }
+  .hr-skin .form-grid > * { grid-column: 1 / -1 !important; }
+  .hr-skin .data-table { min-width: 640px; }
+  .hr-skin .data-table :is(th, td) { padding: 10px 12px !important; }
+  .hr-skin .modal-overlay { padding: 0 !important; align-items: flex-end !important; }
+  .hr-skin .modal-card { max-height: 94dvh !important; width: 100% !important; max-width: 100% !important; border-radius: 18px 18px 0 0 !important; }
+  .hr-skin .modal-footer { flex-wrap: wrap; }
+  .hr-skin .modal-footer > button { flex: 1 1 0; justify-content: center; }
+  .app-crumb .app-crumb-group, .app-crumb .app-crumb-sep { display: none; }
+  .app-icon-btn .app-btn-label { display: none; }
+}
+@media (max-width: 420px) {
+  .hr-skin .kpi-grid { grid-template-columns: 1fr !important; }
+}
+/* Comfortable touch targets */
+@media (pointer: coarse) {
+  .erp-sidebar .nav-item { min-height: 44px; }
+  .hr-skin :is(button, .tab-btn) { min-height: 44px; }
+}
+
+@keyframes appFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .erp-wrapper .erp-sidebar, .hr-skin .kpi-card { transition: none !important; }
+  .hr-skin .kpi-card:hover { transform: none; }
+  .app-scrim { animation: none; }
+}
+
+/* Paper documents keep paper in both themes */
+html.app-dark :is(.printable-sheet, .payslip-paper, .slip-paper, .a4-page, .print-area, .letter-paper) { background: #ffffff !important; color: #0f172a !important; }
+@media print {
+  .erp-sidebar, .erp-topbar, .app-scrim { display: none !important; }
+  .page-viewport { padding: 0 !important; background: #ffffff !important; }
+  html.app-dark, html.app-dark body { background: #ffffff !important; color: #0f172a !important; }
+  .hr-skin .page-header::before, .hr-skin .page-header::after, .hr-skin header.head::before, .hr-skin header.head::after { display: none; }
+}
