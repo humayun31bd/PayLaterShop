@@ -20,9 +20,7 @@ export interface LoginResponse {
   error?: string;
 }
 
-const DEV_TOKEN =
-  'eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOiI0NzFkNDMyYi1lMmJlLTQ2NDUtODE1NS0xOTQ3OGI1YjE5NmYiLCJyb2xlIjoiVEVOQU5UX0FETUlOIiwiZW1haWwiOiJvd25lckBkZW1vLWNsaWVudC5jb20iLCJ0ZW5hbnRJZCI6IjMzNmVhZjgyLWE1MjQtNGIwYS05MzI2LTcxOTdiMWU1NDU5ZSIsImlhdCI6MTc5MTMzNTcwNiwiZXhwIjoyMTA2OTExNzA2fQ.sNeIKK1REq_KZ63Nkj1oJvxMx5FX50mCZFUk3LiLGZY';
-const DEV_TENANT_ID = '336eaf82-a524-4b0a-9326-7197b1e5459e';
+const DEV_TENANT_ID = '';
 
 @Injectable({
   providedIn: 'root'
@@ -43,18 +41,13 @@ export class AuthService {
       // Token expired, clear it
       this.setStoredItem('erp_token', null);
     }
-    return DEV_TOKEN;
+    return '';
   }
 
   // Reactive State via Signals
   readonly token = signal<string>(this.getInitialToken());
   readonly tenantId = signal<string>(this.getStoredItem('erp_tenant_id') || DEV_TENANT_ID);
-  readonly currentUser = signal<UserProfile | null>(this.getStoredUser() || {
-    id: '471d432b-e2be-4645-8155-19478b5b196f',
-    email: 'owner@demo-client.com',
-    role: 'TENANT_ADMIN',
-    tenantId: DEV_TENANT_ID
-  });
+  readonly currentUser = signal<UserProfile | null>(this.getStoredUser());
 
   readonly isAuthenticated = computed(() => !!this.token());
 
